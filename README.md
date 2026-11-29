@@ -10,10 +10,10 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/gauranshbansal/gyan-chaupar-game/raw/main/assets/Gyan-Chaupar.apk"><img src="https://img.shields.io/badge/Download-APK%20(22.12%20MB)-gold.svg?style=flat-square" alt="Download APK"></a>
+  <a href="https://github.com/gauranshbansal/gyan-chaupar-game/raw/main/assets/Gyan-Chaupar.apk"><img src="https://img.shields.io/badge/Download-APK%20(23.20%20MB)-gold.svg?style=flat-square" alt="Download APK"></a>
   <img src="https://img.shields.io/badge/Platform-Android%208.0%2B-green.svg?style=flat-square" alt="Android Platform">
   <img src="https://img.shields.io/badge/Website-v1.8-blue.svg?style=flat-square" alt="Website v1.8">
-  <img src="https://img.shields.io/badge/APK-v1.4-blue.svg?style=flat-square" alt="APK v1.4">
+  <img src="https://img.shields.io/badge/APK-v1.5-blue.svg?style=flat-square" alt="APK v1.5">
   <img src="https://img.shields.io/badge/Privacy-100%25%20Offline%20%26%20No%20Ads-purple.svg?style=flat-square" alt="Offline & No Ads">
   <img src="https://img.shields.io/badge/License-MIT-amber.svg?style=flat-square" alt="MIT License">
 </p>
@@ -29,7 +29,7 @@
 
 ## 🌿 How This Was Built (The Honest Story)
 
-Website version **1.8** adds the golden monkey-bar animation with mirrored return crossings, the interactive four-guardian explorer with compact icon controls and richer materials, and the recessed Sarpa Dansha stage. The downloadable Android APK remains version **1.4**.
+Website version **1.8** adds the golden monkey-bar animation with mirrored return crossings, the interactive four-guardian explorer with compact icon controls and richer materials, and the recessed Sarpa Dansha stage. The downloadable Android APK is release **1.5**.
 
 The spark was simple: I was scrolling Instagram and stumbled across [this reel](https://www.instagram.com/reel/Dey_O80MbTK/?rpxt=aWE1OXh1eWFpcG1r) explaining how *Snakes and Ladders* was originally a deeply philosophical 72-square Vedic/Jain game called **Gyan Chaupar (Moksha Patam)**. The history fascinated me, and my immediate reaction was: *let's actually make this real*.
 
@@ -63,8 +63,8 @@ Centuries before it was commercialized into *Snakes & Ladders* in 1892, **Gyan C
 
 ### Specifications
 - **Direct Download:** [`assets/Gyan-Chaupar.apk`](assets/Gyan-Chaupar.apk)
-- **Version:** `v1.4`
-- **File Size:** `22.12 MB` (23,195,692 bytes)
+- **Release version:** `v1.5` (Android package version `1.0`)
+- **File Size:** `23.20 MB` (23,199,065 bytes)
 - **Target OS:** Android 8.0 (Oreo) through Android 15+
 - **Architecture:** Universal (ARM64, ARMv7, x86_64)
 - **Permissions:** None required (Runs in an offline, self-contained sandbox)
@@ -81,10 +81,10 @@ Centuries before it was commercialized into *Snakes & Ladders* in 1892, **Gyan C
 
 ## 🛡️ Cryptographic Integrity (SHA-256)
 
-All official builds of `Gyan-Chaupar.apk` distributed here match this exact SHA-256 hash:
+The v1.5 download of `Gyan-Chaupar.apk` has this SHA-256 checksum:
 
 ```text
-BC498A0449F7C327D17DC2C02E8968142A5216D5DA1815126C9C97F1DED011C8
+88E3BC17FDACC12EDBE5D5FA1CBF4DD3211518C777298EA3274AFD6A4E841ED2
 ```
 
 Verify it locally in terminal:
@@ -117,7 +117,7 @@ gyan-chaupar-game/
 │   └── workflows/
 │       └── deploy-pages.yml      # Automated GitHub Pages CI/CD
 ├── assets/
-│   ├── Gyan-Chaupar.apk          # Official signed Android APK (v1.4, 22.1 MB)
+│   ├── Gyan-Chaupar.apk          # Official signed Android APK (v1.5, 23.2 MB)
 │   ├── SHA256SUMS                # Checksum verification file
 │   ├── hero.png                  # Frontispiece cover artwork
 │   ├── board.png                 # In-game 72-square board screenshot

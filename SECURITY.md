@@ -4,14 +4,14 @@
 
 | Version | Supported          |
 | ------- | ------------------ |
-| 1.4.x   | :white_check_mark: |
-| < 1.4   | :x:                |
+| 1.5.x   | :white_check_mark: |
+| < 1.5   | :x:                |
 
 ## Cryptographic Integrity Verification
 
-All releases of `Gyan-Chaupar.apk` distributed through this repository must match the official cryptographic hash:
+Verify the v1.5 download of `Gyan-Chaupar.apk` against this SHA-256 checksum:
 
-- **SHA-256 Checksum:** `BC498A0449F7C327D17DC2C02E8968142A5216D5DA1815126C9C97F1DED011C8`
+- **SHA-256 Checksum:** `88E3BC17FDACC12EDBE5D5FA1CBF4DD3211518C777298EA3274AFD6A4E841ED2`
 - Verify locally:
   ```bash
   Get-FileHash -Path assets/Gyan-Chaupar.apk -Algorithm SHA256
