@@ -6,8 +6,9 @@
 (function() {
   'use strict';
   const THREE = window.THREE;
-  if (!THREE) {
-    console.warn('THREE not found for serpent transition.');
+  const serpentMouth = window.GyanSerpentMouth;
+  if (!THREE || !serpentMouth) {
+    console.warn('Serpent transition assets are unavailable.');
     const siteRootEl = document.getElementById('site-root');
     const overlayEl = document.getElementById('serpent-transition');
     if (siteRootEl) siteRootEl.classList.add('revealed');
@@ -84,144 +85,110 @@
       return { map, bumpMap };
     }
 
-    /**
-     * 256x256 keeled reptilian scales: obsidian-bronze (#1A140E) with antique gold (#C9A24B) rims
-     * and optional dorsal diamond pattern + ventral champagne-gold belly scutes.
-     */
+    // Pigment, relief and roughness stay separate so scales catch light without metallic outlines.
     function createScaleTextures(isBody) {
-      const size = 256;
-      const diffC = document.createElement('canvas');
-      const bumpC = document.createElement('canvas');
-      diffC.width = bumpC.width = size;
-      diffC.height = bumpC.height = size;
-      const dCtx = diffC.getContext('2d');
-      const bCtx = bumpC.getContext('2d');
+      const size = 512;
+      const [pigment, relief, roughness] = ['#302c23', '#555555', '#d2d2d2'].map(color => {
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = color;
+        ctx.fillRect(0, 0, size, size);
+        return ctx;
+      });
 
-      dCtx.fillStyle = '#0C0906';
-      dCtx.fillRect(0, 0, size, size);
-      bCtx.fillStyle = '#080808';
-      bCtx.fillRect(0, 0, size, size);
-
-      const cols = isBody ? 16 : 14;
-      const rows = isBody ? 18 : 14;
+      const cols = isBody ? 18 : 20;
+      const rows = isBody ? 20 : 18;
       const cellW = size / cols;
       const cellH = size / rows;
 
-      for (let row = -1; row <= rows + 1; row++) {
-        for (let col = -1; col <= cols + 1; col++) {
-          const offsetX = (row & 1) ? cellW * 0.5 : 0;
-          const cx = col * cellW + offsetX;
-          const cy = row * cellH;
-          const u = cx / size;
-
-          if (isBody && (u < 0.13 || u > 0.87)) continue;
-
-          const rx = cellW * 0.56;
-          const ry = cellH * 0.72;
-
-          let isGold = false;
-          let isCrimson = false;
-          if (isBody) {
-            const distDorsal = Math.abs(u - 0.5);
-            const vPhase = ((row / rows) * 3.0) % 1.0;
-            const dHalf = 0.16 * (1.0 - Math.abs(vPhase - 0.5) * 2.0);
-            isGold = Math.abs(distDorsal - dHalf) < 0.036;
-            isCrimson = !isGold && distDorsal < Math.max(0, dHalf - 0.036);
-          } else {
-            const nx = (col / cols) - 0.5;
-            const ny = (row / rows) - 0.5;
-            const w = Math.abs(Math.abs(nx) * 2.1 - (0.34 + Math.sin(ny * Math.PI * 4) * 0.14));
-            isGold = w < 0.09;
-            isCrimson = !isGold && w < 0.13 && ((row & 1) === 0);
-          }
+      for (let row = -1; row <= rows; row++) {
+        for (let col = -1; col <= cols; col++) {
+          const phaseX = (col + cols) % cols;
+          const phaseY = (row + rows) % rows;
+          const grain = Math.sin(phaseX * 3.27 + phaseY * 5.91);
+          const cx = (col + ((row & 1) ? 0.5 : 0) + grain * 0.09) * cellW;
+          const cy = (row + Math.cos(phaseX * 2.73 + phaseY * 3.17) * 0.08) * cellH;
+          const u = ((cx + size) % size) / size;
+          const flank = Math.abs(u - 0.5);
+          const saddle = 0.075 + 0.18 * Math.pow(Math.sin(phaseY / rows * Math.PI * 3), 2);
+          const marking = isBody ? Math.max(0, 1 - Math.abs(flank - saddle) / 0.095)
+            : 0.55 + 0.45 * Math.cos(phaseY * 0.57 + phaseX * 0.75);
+          const tone = 28 + Math.max(0, 5 - flank * 10) + grain * 4 - marking * 13;
+          const hue = 48 - marking * 17 + grain * 5;
+          const rx = cellW * (0.54 + grain * 0.035);
+          const ry = cellH * (0.66 - grain * 0.04);
 
           const trace = (ctx) => {
             ctx.beginPath();
             ctx.moveTo(cx, cy - ry);
-            ctx.quadraticCurveTo(cx + rx * 1.04, cy - ry * 0.1, cx + rx * 0.72, cy + ry * 0.48);
-            ctx.quadraticCurveTo(cx, cy + ry * 1.04, cx - rx * 0.72, cy + ry * 0.48);
-            ctx.quadraticCurveTo(cx - rx * 1.04, cy - ry * 0.1, cx, cy - ry);
+            ctx.quadraticCurveTo(cx + rx, cy - ry * 0.1, cx + rx * 0.72, cy + ry * 0.48);
+            ctx.quadraticCurveTo(cx, cy + ry, cx - rx * 0.72, cy + ry * 0.48);
+            ctx.quadraticCurveTo(cx - rx, cy - ry * 0.1, cx, cy - ry);
             ctx.closePath();
           };
 
-          trace(dCtx);
-          const dg = dCtx.createLinearGradient(cx, cy - ry, cx, cy + ry);
-          if (isGold) {
-            dg.addColorStop(0.0, '#2B1F10');
-            dg.addColorStop(0.5, '#C9A24B');
-            dg.addColorStop(0.85, '#F0D998');
-            dg.addColorStop(1.0, '#2A1D0E');
-          } else if (isCrimson) {
-            dg.addColorStop(0.0, '#1B0808');
-            dg.addColorStop(0.55, '#5E1115');
-            dg.addColorStop(0.85, '#7A1419');
-            dg.addColorStop(1.0, '#150707');
-          } else {
-            dg.addColorStop(0.0, '#120D09');
-            dg.addColorStop(0.5, '#1A140E');
-            dg.addColorStop(0.85, '#2E2216');
-            dg.addColorStop(1.0, '#120D09');
-          }
-          dCtx.fillStyle = dg;
-          dCtx.fill();
-          dCtx.strokeStyle = isGold ? 'rgba(240,217,152,0.75)' : 'rgba(201,162,75,0.32)';
-          dCtx.lineWidth = 0.85;
-          dCtx.stroke();
+          const color = pigment.createLinearGradient(cx, cy - ry, cx, cy + ry);
+          color.addColorStop(0, `hsl(${hue}, 21%, ${tone - 6}%)`);
+          color.addColorStop(0.48, `hsl(${hue}, 20%, ${tone + 1}%)`);
+          color.addColorStop(0.78, `hsl(${hue + 4}, 23%, ${tone + 3}%)`);
+          color.addColorStop(1, `hsl(${hue}, 23%, ${tone - 4}%)`);
+          trace(pigment);
+          pigment.fillStyle = color;
+          pigment.fill();
 
-          trace(bCtx);
-          const bg = bCtx.createRadialGradient(cx, cy, rx * 0.1, cx, cy, ry);
-          bg.addColorStop(0.0, '#E4E4E4');
-          bg.addColorStop(0.68, '#7E7E7E');
-          bg.addColorStop(1.0, '#101010');
-          bCtx.fillStyle = bg;
-          bCtx.fill();
+          const height = relief.createLinearGradient(cx - rx, cy, cx + rx, cy);
+          height.addColorStop(0, '#737373');
+          height.addColorStop(0.43, '#a4a4a4');
+          height.addColorStop(0.5, '#b8b8b8');
+          height.addColorStop(0.58, '#9d9d9d');
+          height.addColorStop(1, '#737373');
+          trace(relief);
+          relief.fillStyle = height;
+          relief.fill();
 
-          // Keeled scale ridge
-          bCtx.beginPath();
-          bCtx.moveTo(cx, cy - ry * 0.65);
-          bCtx.lineTo(cx, cy + ry * 0.70);
-          bCtx.strokeStyle = '#FFFFFF';
-          bCtx.lineWidth = 1.25;
-          bCtx.stroke();
+          trace(roughness);
+          roughness.fillStyle = `hsl(0, 0%, ${66 + grain * 9 + marking * 5}%)`;
+          roughness.fill();
         }
       }
 
       if (isBody) {
         const scutes = 24;
         const sh = size / scutes;
-        const drawBelly = (x0, w) => {
-          for (let r = 0; r < scutes; r++) {
-            const y = r * sh;
-            const g = dCtx.createLinearGradient(0, y, 0, y + sh);
-            g.addColorStop(0.0, '#443016');
-            g.addColorStop(0.5, '#C9A24B');
-            g.addColorStop(0.9, '#F0D998');
-            g.addColorStop(1.0, '#19110A');
-            dCtx.fillStyle = g;
-            dCtx.fillRect(x0, y, w, sh - 0.8);
-
-            bCtx.fillStyle = '#C8C8C8';
-            bCtx.fillRect(x0, y, w, sh - 1.0);
+        for (let row = 0; row < scutes; row++) {
+          const y = row * sh;
+          const color = pigment.createLinearGradient(0, y, 0, y + sh);
+          color.addColorStop(0, '#4b4337');
+          color.addColorStop(0.45, '#7b6c54');
+          color.addColorStop(0.82, '#6a5d48');
+          color.addColorStop(1, '#4a3d30');
+          for (const x of [0, size * 0.88]) {
+            const width = size * 0.12;
+            pigment.fillStyle = color;
+            pigment.fillRect(x, y, width, sh);
+            relief.fillStyle = '#929292';
+            relief.fillRect(x, y + 1, width, sh - 2);
+            roughness.fillStyle = '#bdbdbd';
+            roughness.fillRect(x, y, width, sh);
           }
-        };
-        drawBelly(0, size * 0.145);
-        drawBelly(size * 0.855, size * 0.145);
+        }
       }
 
-      const map = new THREE.CanvasTexture(diffC);
+      const [map, bumpMap, roughnessMap] = [pigment, relief, roughness].map(ctx => {
+        const texture = new THREE.CanvasTexture(ctx.canvas);
+        texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+        texture.repeat.set(1, isBody ? 7 : 1);
+        texture.anisotropy = 4;
+        return texture;
+      });
       map.colorSpace = THREE.SRGBColorSpace;
-      map.wrapS = map.wrapT = THREE.RepeatWrapping;
-      map.repeat.set(isBody ? 1 : 1.4, isBody ? 8.0 : 1.4);
-
-      const bumpMap = new THREE.CanvasTexture(bumpC);
-      bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping;
-      bumpMap.repeat.set(isBody ? 1 : 1.4, isBody ? 8.0 : 1.4);
-
-      return { map, bumpMap };
+      return { map, bumpMap, roughnessMap };
     }
 
+
     /**
-     * 256x256 molten gold (#F5C754) iris with radial filaments and razor-sharp black vertical slit.
+     * Amber iris with radial fibers and a dark vertical pupil.
      */
     function createViperEyeTexture() {
       const size = 256;
@@ -235,10 +202,10 @@
 
       const irisR = c * 0.86;
       const g = ctx.createRadialGradient(c, c, irisR * 0.08, c, c, irisR);
-      g.addColorStop(0.0, '#FFF6D4');
-      g.addColorStop(0.32, '#F5C754');
-      g.addColorStop(0.65, '#D89732');
-      g.addColorStop(0.86, '#8F3E16');
+      g.addColorStop(0.0, '#866640');
+      g.addColorStop(0.32, '#ba8c45');
+      g.addColorStop(0.65, '#986c38');
+      g.addColorStop(0.86, '#5e4027');
       g.addColorStop(1.0, '#0C0503');
 
       ctx.fillStyle = g;
@@ -253,7 +220,7 @@
         ctx.beginPath();
         ctx.moveTo(c + Math.cos(a) * r0, c + Math.sin(a) * r0);
         ctx.lineTo(c + Math.cos(a) * r1, c + Math.sin(a) * r1);
-        ctx.strokeStyle = i % 2 === 0 ? 'rgba(255,244,200,0.42)' : 'rgba(122,20,25,0.34)';
+        ctx.strokeStyle = i % 2 === 0 ? 'rgba(229,198,139,0.30)' : 'rgba(50,31,20,0.34)';
         ctx.lineWidth = 1.1;
         ctx.stroke();
       }
@@ -274,8 +241,8 @@
       ctx.closePath();
       ctx.fillStyle = '#020202';
       ctx.fill();
-      ctx.strokeStyle = 'rgba(255, 240, 185, 0.78)';
-      ctx.lineWidth = 1.4;
+      ctx.strokeStyle = 'rgba(95, 60, 31, 0.32)';
+      ctx.lineWidth = 1;
       ctx.stroke();
 
       const tex = new THREE.CanvasTexture(canvas);
@@ -492,7 +459,7 @@
         new THREE.Vector3(side * 0.78, 0.33, -0.22)
       ]);
       const segs = 16, radSegs = 8;
-      const geo = new THREE.TubeGeometry(curve, segs, 0.082, radSegs, false);
+      const geo = new THREE.TubeGeometry(curve, segs, 0.059, radSegs, false);
       const p = geo.attributes.position;
       for (let i = 0; i <= segs; i++) {
         const t = i / segs;
@@ -560,78 +527,6 @@
         for (let it = 0; it < segT; it++) {
           const a = iz * (segT + 1) + it;
           const b = a + (segT + 1);
-          idx.push(a, a + 1, b, b, a + 1, b + 1);
-        }
-      }
-
-      const geo = new THREE.BufferGeometry();
-      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-      geo.setIndex(idx);
-      geo.computeVertexNormals();
-      return geo;
-    }
-
-    function createInsetLowerGumGeometry() {
-      const segZ = 18, segX = 14;
-      const zMin = -0.38, zMax = 1.02;
-      const pos = [], uvs = [], idx = [];
-
-      for (let iz = 0; iz <= segZ; iz++) {
-        const tz = iz / segZ;
-        const z = zMin + tz * (zMax - zMin);
-        const mappedTz = (z + 0.82) / 2.06;
-        const cap = Math.sin(Math.min(1, tz * 5.0) * Math.PI * 0.5) * Math.sin(Math.min(1, (1 - tz) * 5.0) * Math.PI * 0.5);
-        const halfW = viperHalfWidthAt(mappedTz) * 0.68 * cap;
-
-        for (let ix = 0; ix <= segX; ix++) {
-          const tx = ix / segX;
-          const nx = (tx - 0.5) * 2.0;
-          pos.push(nx * halfW, -0.020 + Math.pow(Math.abs(nx), 2.4) * 0.030, z);
-          uvs.push(tx, tz);
-        }
-      }
-
-      for (let iz = 0; iz < segZ; iz++) {
-        for (let ix = 0; ix < segX; ix++) {
-          const a = iz * (segX + 1) + ix;
-          const b = a + (segX + 1);
-          idx.push(a, b, a + 1, b, b + 1, a + 1);
-        }
-      }
-
-      const geo = new THREE.BufferGeometry();
-      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-      geo.setIndex(idx);
-      geo.computeVertexNormals();
-      return geo;
-    }
-
-    function createInsetUpperPalateGeometry() {
-      const segZ = 18, segX = 14;
-      const zMin = -0.38, zMax = 1.08;
-      const pos = [], uvs = [], idx = [];
-
-      for (let iz = 0; iz <= segZ; iz++) {
-        const tz = iz / segZ;
-        const z = zMin + tz * (zMax - zMin);
-        const mappedTz = (z + 0.88) / 2.20;
-        const cap = Math.sin(Math.min(1, tz * 5.0) * Math.PI * 0.5) * Math.sin(Math.min(1, (1 - tz) * 5.5) * Math.PI * 0.5);
-        const halfW = viperHalfWidthAt(mappedTz) * 0.72 * cap;
-
-        for (let ix = 0; ix <= segX; ix++) {
-          const tx = ix / segX;
-          const nx = (tx - 0.5) * 2.0;
-          pos.push(nx * halfW, 0.016 + (1.0 - nx * nx) * 0.052, z);
-          uvs.push(tx, tz);
-        }
-      }
-
-      for (let iz = 0; iz < segZ; iz++) {
-        for (let ix = 0; ix < segX; ix++) {
-          const a = iz * (segX + 1) + ix;
-          const b = a + (segX + 1);
           idx.push(a, a + 1, b, b, a + 1, b + 1);
         }
       }
@@ -859,8 +754,8 @@
       const trackTex = (t) => { textures.push(t); return t; };
 
       const scene = new THREE.Scene();
-      scene.background = new THREE.Color(0x0d0a08);
-      scene.fog = new THREE.FogExp2(0x0d0a08, 0.068);
+      scene.background = new THREE.Color(0x0e0e0d);
+      scene.fog = new THREE.FogExp2(0x0e0e0d, 0.06);
 
       const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.04, 55);
       camera.position.copy(_camBasePos);
@@ -876,34 +771,26 @@
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
       renderer.setSize(window.innerWidth, window.innerHeight);
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.24;
+      renderer.toneMappingExposure = 1.0;
       renderer.domElement.style.opacity = '0';
       overlayEl.insertBefore(renderer.domElement, vignetteEl);
 
-      // Crisp lightweight lighting (zero shadow maps)
-      scene.add(new THREE.AmbientLight(0x36271c, 0.88));
+      // A neutral key reveals the scales, with a low cool fill and a warm edge.
+      scene.add(new THREE.HemisphereLight(0xc5c5bb, 0x514436, 0.57));
 
-      const keyLight = new THREE.DirectionalLight(0xF0D998, 1.95);
-      keyLight.position.set(3.2, 5.2, 5.4);
+      const keyLight = new THREE.DirectionalLight(0xffecd1, 2.15);
+      keyLight.position.set(-3.8, 4.8, 4.1);
       scene.add(keyLight);
 
-      const frontFill = new THREE.DirectionalLight(0xD8B464, 0.76);
-      frontFill.position.set(-2.0, 1.2, 5.5);
+      const frontFill = new THREE.DirectionalLight(0xb6c9d3, 0.54);
+      frontFill.position.set(3.0, 0.35, 4.4);
       scene.add(frontFill);
 
-      const crimsonUnderFill = new THREE.DirectionalLight(0x9E1B22, 0.42);
-      crimsonUnderFill.position.set(0.0, -3.5, 3.2);
-      scene.add(crimsonUnderFill);
+      const rimLight = new THREE.DirectionalLight(0xdab282, 1.25);
+      rimLight.position.set(2.1, 3.2, -4.4);
+      scene.add(rimLight);
 
-      const rimL = new THREE.SpotLight(0xF0D998, 5.0, 24, Math.PI * 0.44, 0.55, 1.1);
-      rimL.position.set(-5.0, 3.5, -1.2);
-      scene.add(rimL);
-
-      const rimR = new THREE.SpotLight(0xD8B464, 4.4, 24, Math.PI * 0.44, 0.55, 1.1);
-      rimR.position.set(5.0, 2.8, -1.4);
-      scene.add(rimR);
-
-      const ladderGlow = new THREE.PointLight(0xF0D998, 0.0, 12);
+      const ladderGlow = new THREE.PointLight(0xcfad72, 0.0, 12);
       ladderGlow.position.set(0, 0.4, LADDER_Z - 1.5);
       scene.add(ladderGlow);
 
@@ -917,77 +804,57 @@
         trackMat(new THREE.MeshStandardMaterial({
           map: goldTex.map,
           bumpMap: goldTex.bumpMap,
-          bumpScale: 0.015,
-          color: 0xF0D998,
-          metalness: 0.90,
-          roughness: 0.23
+          bumpScale: 0.010,
+          color: 0xba9d70,
+          metalness: 0.68,
+          roughness: 0.42
         }))
       );
       ladderMesh.position.set(0, -10.8, LADDER_Z);
       scene.add(ladderMesh);
 
-      // 2. Detailed Pit Viper Head (Lightweight MeshStandardMaterial everywhere)
+      // 2. Pit viper with matte scales, wet tissue and ivory fangs.
       const headTex = createScaleTextures(false);
       const bodyTex = createScaleTextures(true);
       const eyeTex = createViperEyeTexture();
       const emberTex = createEmberTexture();
-      trackTex(headTex.map); trackTex(headTex.bumpMap);
-      trackTex(bodyTex.map); trackTex(bodyTex.bumpMap);
+      Object.values(headTex).forEach(trackTex);
+      Object.values(bodyTex).forEach(trackTex);
       trackTex(eyeTex); trackTex(emberTex);
 
-      const headScaleMat = trackMat(new THREE.MeshStandardMaterial({
-        map: headTex.map,
-        bumpMap: headTex.bumpMap,
-        bumpScale: 0.045,
-        roughness: 0.36,
-        metalness: 0.48
+      const createSkinMaterial = (maps, bumpScale) => trackMat(new THREE.MeshStandardMaterial({
+        ...maps,
+        bumpScale,
+        roughness: 1,
+        metalness: 0
       }));
-
-      const browMat = trackMat(new THREE.MeshStandardMaterial({
-        map: headTex.map,
-        bumpMap: headTex.bumpMap,
-        bumpScale: 0.055,
-        color: 0xD8B464,
-        roughness: 0.30,
-        metalness: 0.55
-      }));
+      const headScaleMat = createSkinMaterial(headTex, 0.027);
 
       const mouthMat = trackMat(new THREE.MeshStandardMaterial({
-        color: 0x7A1419,
-        emissive: 0x240406,
-        roughness: 0.20,
-        metalness: 0.06
+        color: 0x68382e,
+        roughness: 0.43
       }));
 
       const membraneMat = trackMat(new THREE.MeshStandardMaterial({
-        color: 0x7A1419,
-        emissive: 0x1D0305,
-        roughness: 0.24,
-        metalness: 0.05,
+        color: 0x442920,
+        roughness: 0.48,
         side: THREE.DoubleSide
       }));
 
       const fangMat = trackMat(new THREE.MeshStandardMaterial({
-        color: 0xF5E8CC,
-        roughness: 0.14,
-        metalness: 0.12
+        color: 0xd9c8a6,
+        roughness: 0.38
       }));
 
       const eyeIrisMat = trackMat(new THREE.MeshStandardMaterial({
         map: eyeTex,
-        emissive: new THREE.Color(0xF5C754),
-        emissiveMap: eyeTex,
-        emissiveIntensity: 0.92,
-        roughness: 0.12,
-        metalness: 0.10
+        roughness: 0.32
       }));
 
       const corneaMat = trackMat(new THREE.MeshStandardMaterial({
-        color: 0xffffff,
         transparent: true,
-        opacity: 0.18,
-        roughness: 0.05,
-        metalness: 0.15,
+        opacity: 0.07,
+        roughness: 0.12,
         depthWrite: false
       }));
 
@@ -1007,16 +874,15 @@
       upperJawGroup.add(upperLocal);
 
       upperLocal.add(new THREE.Mesh(trackGeo(createUpperSkullGeometry()), headScaleMat));
-      upperLocal.add(new THREE.Mesh(trackGeo(createInsetUpperPalateGeometry()), mouthMat));
-      upperLocal.add(new THREE.Mesh(trackGeo(createBrowRidgeGeometry(1)), browMat));
-      upperLocal.add(new THREE.Mesh(trackGeo(createBrowRidgeGeometry(-1)), browMat));
+      upperLocal.add(new THREE.Mesh(trackGeo(createBrowRidgeGeometry(1)), headScaleMat));
+      upperLocal.add(new THREE.Mesh(trackGeo(createBrowRidgeGeometry(-1)), headScaleMat));
 
-      const eyeGeo = trackGeo(createForwardEyeGeometry(0.175));
-      const corneaGeo = trackGeo(new THREE.SphereGeometry(0.184, 18, 14));
+      const eyeGeo = trackGeo(createForwardEyeGeometry(0.138));
+      const corneaGeo = trackGeo(new THREE.SphereGeometry(0.14, 22, 14, 0, Math.PI));
       [-1, 1].forEach((side) => {
         const eyeAsm = new THREE.Group();
-        eyeAsm.position.set(side * 0.44, 0.24, 0.46);
-        eyeAsm.rotation.y = side * 0.19;
+        eyeAsm.position.set(side * 0.49, 0.255, 0.49);
+        eyeAsm.rotation.y = side * 0.32;
         eyeAsm.add(new THREE.Mesh(eyeGeo, eyeIrisMat));
         eyeAsm.add(new THREE.Mesh(corneaGeo, corneaMat));
         upperLocal.add(eyeAsm);
@@ -1051,7 +917,7 @@
       const fangR = makeFang(-1);
       upperLocal.add(fangL, fangR);
 
-      // Thick Armored U-Shaped Lower Mandible + Strictly Inset Gums & Forked Tongue
+      // Lower jaw and the shared forked tongue and recessed mouth lining.
       const lowerJawGroup = new THREE.Group();
       lowerJawGroup.position.set(0, 0, HINGE_Z);
       headGroup.add(lowerJawGroup);
@@ -1061,53 +927,24 @@
       lowerJawGroup.add(lowerLocal);
 
       lowerLocal.add(new THREE.Mesh(trackGeo(createLowerMandibleGeometry()), headScaleMat));
-      lowerLocal.add(new THREE.Mesh(trackGeo(createInsetLowerGumGeometry()), mouthMat));
 
       const tongueGroup = new THREE.Group();
-      tongueGroup.position.set(0, 0.008, 0.28);
+      tongueGroup.position.set(0, 0.032, -0.18);
       lowerLocal.add(tongueGroup);
+      const tongue = serpentMouth.createTongue();
+      trackGeo(tongue.geometry);
+      trackMat(tongue.material);
+      trackTex(tongue.material.map);
+      tongueGroup.add(tongue);
 
-      const tongueMat = trackMat(new THREE.MeshStandardMaterial({
-        color: 0x9E1B22,
-        emissive: 0x2E0608,
-        roughness: 0.22,
-        metalness: 0.06
-      }));
-
-      const stemGeo = trackGeo(new THREE.CylinderGeometry(0.016, 0.028, 0.90, 8));
-      stemGeo.rotateX(Math.PI * 0.5);
-      stemGeo.translate(0, 0, 0.45);
-      tongueGroup.add(new THREE.Mesh(stemGeo, tongueMat));
-
-      const forkGeo = trackGeo(new THREE.ConeGeometry(0.016, 0.30, 6));
-      forkGeo.rotateX(Math.PI * 0.5);
-      forkGeo.translate(0, 0, 0.15);
-      const forkL = new THREE.Mesh(forkGeo, tongueMat);
-      forkL.position.set(0, 0, 0.89);
-      forkL.rotation.y = 0.28;
-      const forkR = new THREE.Mesh(forkGeo, tongueMat);
-      forkR.position.set(0, 0, 0.89);
-      forkR.rotation.y = -0.28;
-      tongueGroup.add(forkL, forkR);
-
-      // Enclosed Throat + Crimson Mouth Light + Dynamic Jaw-Hinge Membranes
-      const throatGeo = trackGeo(new THREE.CylinderGeometry(0.24, 0.04, 0.36, 14, 1, false));
-      throatGeo.rotateX(Math.PI * 0.5);
-      const throatMesh = new THREE.Mesh(
-        throatGeo,
-        trackMat(new THREE.MeshStandardMaterial({
-          color: 0x4A0A0D,
-          emissive: 0x160203,
-          roughness: 0.28,
-          side: THREE.DoubleSide
-        }))
-      );
-      throatMesh.position.set(0, 0.02, -0.19);
-      headGroup.add(throatMesh);
-
-      const throatLight = new THREE.PointLight(0x9E1B22, 0.0, 4.5);
-      throatLight.position.set(0, 0.02, -0.22);
-      headGroup.add(throatLight);
+      const throat = serpentMouth.createThroat(null, HINGE_Z, viperHalfWidthAt);
+      throat.group.traverse(mesh => {
+        if (mesh.isMesh) {
+          trackGeo(mesh.geometry);
+          trackMat(mesh.material);
+        }
+      });
+      headGroup.add(throat.group);
 
       const createMemGeo = (side) => {
         const g = trackGeo(new THREE.BufferGeometry());
@@ -1179,16 +1016,7 @@
       bodyGeo.setAttribute('uv', new THREE.BufferAttribute(bodyUvArr, 2));
       bodyGeo.setIndex(bodyIdx);
 
-      const bodyMesh = new THREE.Mesh(
-        bodyGeo,
-        trackMat(new THREE.MeshStandardMaterial({
-          map: bodyTex.map,
-          bumpMap: bodyTex.bumpMap,
-          bumpScale: 0.045,
-          roughness: 0.38,
-          metalness: 0.46
-        }))
-      );
+      const bodyMesh = new THREE.Mesh(bodyGeo, createSkinMaterial(bodyTex, 0.024));
       bodyMesh.frustumCulled = false;
       scene.add(bodyMesh);
 
@@ -1208,10 +1036,10 @@
       const embers = new THREE.Points(
         emberGeo,
         trackMat(new THREE.PointsMaterial({
-          size: 0.095,
+          size: 0.075,
           map: emberTex,
           transparent: true,
-          opacity: 0.62,
+          opacity: 0.37,
           depthWrite: false,
           blending: THREE.AdditiveBlending
         }))
@@ -1235,6 +1063,7 @@
       let disposed = false;
       let siteRevealed = false;
       let camShake = 0;
+      let previousJawOpen = 0;
 
       function disposeAll() {
         if (disposed) return;
@@ -1455,7 +1284,7 @@
         const ascU = Math.min(1, t / 0.85);
         const ascEase = 0.35 * (1.0 - Math.pow(1.0 - ascU, 4)) + 0.65 * smootherstep(0.0, 0.85, t);
         ladderMesh.position.y = -10.8 * (1.0 - ascEase);
-        ladderGlow.intensity = ascEase * 2.8;
+        ladderGlow.intensity = ascEase * 1.0;
 
         // 2–4. Viper Emergence, Helical Coiling, S-Coil Lock-On & Strike
         const snakeVisible = t >= 0.42;
@@ -1473,7 +1302,7 @@
 
         const tonguePulse = smootherstep(1.78, 1.98, t) * (1.0 - smootherstep(2.02, 2.22, t));
         const vignettePulse = smootherstep(2.68, 2.94, t) * (1.0 - smootherstep(3.00, 3.15, t));
-        const blackout = smootherstep(2.86, 3.14, t);
+        const blackout = smootherstep(2.82, 3.14, t);
 
         vignetteEl.style.opacity = String(vignettePulse * 0.92);
         blackoutEl.style.opacity = String(blackout);
@@ -1498,12 +1327,15 @@
           fangL.visible = showFangs;
           fangR.visible = showFangs;
 
-          throatLight.intensity = jawOpen * 3.6;
-          updateMembranes(upperRotX, lowerRotX, jawOpen);
+          if (jawOpen !== previousJawOpen) {
+            throat.update(upperRotX, lowerRotX);
+            updateMembranes(upperRotX, lowerRotX, jawOpen);
+            previousJawOpen = jawOpen;
+          }
 
           if (tonguePulse > 0.02 && jawOpen < 0.05) {
             tongueGroup.visible = true;
-            tongueGroup.position.z = 0.28 + tonguePulse * 0.88;
+            tongueGroup.position.z = -0.18 + tonguePulse * 0.76;
             tongueGroup.rotation.x = Math.sin(t * 48) * 0.20 * tonguePulse;
           } else {
             tongueGroup.visible = false;

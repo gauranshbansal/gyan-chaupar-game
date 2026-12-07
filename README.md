@@ -6,15 +6,15 @@
 
 <p align="center">
   <strong>The ancient 72-square Indian board game of karma, virtue, and spiritual liberation.</strong><br>
-  <em>Conceived, directed, and brought to life as an offline Android APK by <strong>Gauransh Bansal</strong>.</em>
+  <em>Conceived, directed, and brought to life as an Android game by <strong>Gauransh Bansal</strong>.</em>
 </p>
 
 <p align="center">
   <a href="https://github.com/gauranshbansal/gyan-chaupar-game/raw/main/assets/Gyan-Chaupar.apk"><img src="https://img.shields.io/badge/Download-APK%20(23.20%20MB)-gold.svg?style=flat-square" alt="Download APK"></a>
   <img src="https://img.shields.io/badge/Platform-Android%208.0%2B-green.svg?style=flat-square" alt="Android Platform">
-  <img src="https://img.shields.io/badge/Website-v1.8-blue.svg?style=flat-square" alt="Website v1.8">
+  <img src="https://img.shields.io/badge/Website-v1.8.1-blue.svg?style=flat-square" alt="Website v1.8.1">
   <img src="https://img.shields.io/badge/APK-v1.5-blue.svg?style=flat-square" alt="APK v1.5">
-  <img src="https://img.shields.io/badge/Privacy-100%25%20Offline%20%26%20No%20Ads-purple.svg?style=flat-square" alt="Offline & No Ads">
+  <img src="https://img.shields.io/badge/Local%20Play-Offline-purple.svg?style=flat-square" alt="Local play works offline">
   <img src="https://img.shields.io/badge/License-MIT-amber.svg?style=flat-square" alt="MIT License">
 </p>
 
@@ -29,7 +29,7 @@
 
 ## 🌿 How This Was Built (The Honest Story)
 
-Website version **1.8** adds the golden monkey-bar animation with mirrored return crossings, the interactive four-guardian explorer with compact icon controls and richer materials, and the recessed Sarpa Dansha stage. The downloadable Android APK is release **1.5**.
+Website version **1.8** adds the golden monkey-bar animation with mirrored return crossings, the interactive four-guardian explorer with compact icon controls and richer materials, and the recessed Sarpa Dansha stage. Website version **1.8.1** refines the opening serpent animation. The downloadable Android APK is release **1.5**.
 
 The spark was simple: I was scrolling Instagram and stumbled across [this reel](https://www.instagram.com/reel/Dey_O80MbTK/?rpxt=aWE1OXh1eWFpcG1r) explaining how *Snakes and Ladders* was originally a deeply philosophical 72-square Vedic/Jain game called **Gyan Chaupar (Moksha Patam)**. The history fascinated me, and my immediate reaction was: *let's actually make this real*.
 
@@ -42,7 +42,7 @@ I am not a software engineer by degree. I didn't write the engine lines by hand 
 Anyone who has tried taking an AI prompt and turning it into an actual, polished, working mobile game knows that generating code is only part of the journey:
 - **The creative vision and lore were mine:** Deciding to revive the authentic 72 squares rather than the colonial 100, designing the carved 3D aesthetic, shaping the Yaksha archetypes, and keeping the Sanskrit roots intact.
 - **The persistence and iteration:** Prompting, testing, breaking, re-prompting, fixing bugs, fine-tuning board rules, adjusting the cowrie dice feel, and pushing through hours of trial and error in AI Studio until it worked cleanly.
-- **The execution:** Turning raw prototypes into a self-contained, zero-bloat Android APK that runs 100% offline without ads or tracking.
+- **The execution:** Turning raw prototypes into an Android APK with offline local play and online multiplayer rooms.
 
 I build things out of sheer passion and curiosity—when an idea grabs me, I will leverage whatever tools exist to bring it to life. I don't pretend to be a hardcore developer, but I saw a game that deserved to exist, put in the time to see it through, and here we are. The product will speak for itself.
 
@@ -67,8 +67,7 @@ Centuries before it was commercialized into *Snakes & Ladders* in 1892, **Gyan C
 - **File Size:** `23.20 MB` (23,199,065 bytes)
 - **Target OS:** Android 8.0 (Oreo) through Android 15+
 - **Architecture:** Universal (ARM64, ARMv7, x86_64)
-- **Permissions:** None required (Runs in an offline, self-contained sandbox)
-- **Network Access:** Zero (100% playable offline, even in Airplane Mode)
+- **Connectivity:** Local play works offline. Online rooms require an internet connection.
 
 ### Step-by-Step Sideload
 1. Download [`Gyan-Chaupar.apk`](assets/Gyan-Chaupar.apk) to your Android device.
