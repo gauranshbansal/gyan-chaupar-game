@@ -7,7 +7,7 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <meta name="theme-color" content="#090705">
-  <meta name="version" content="1.8.1">
+  <meta name="version" content="1.8.2">
   <meta name="description" content="Gyan Chaupar (Moksha Patam), the 72-square board game of karma and liberation, adapted for Android by Gauransh Bansal. Play locally offline or join an online room.">
   <title>GYAN CHAUPAR — Moksha Patam | Official Android APK</title>
 
@@ -36,6 +36,7 @@
       --line-bright: rgba(212, 175, 55, 0.55);
       --red: #c53d24;
       --emerald: #4ade80;
+      --grain-texture: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
       
       --font-display: 'Cinzel', Georgia, serif;
       --font-mono: 'Space Mono', monospace;
@@ -101,7 +102,9 @@
       width: 100vw;
       height: 100vh;
       z-index: 99999;
-      background-color: #0d0a08;
+      background:
+        radial-gradient(ellipse at 44% 34%, rgba(100, 62, 32, 0.29), transparent 54%),
+        radial-gradient(ellipse at 54% 63%, #24170f, #110b08 54%, #090705 84%);
       overflow: hidden;
       pointer-events: auto;
       opacity: 1;
@@ -114,7 +117,18 @@
       pointer-events: none !important;
     }
 
+    #serpent-transition::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background-image: var(--grain-texture);
+      background-size: 200px 200px;
+      opacity: 0.035;
+    }
+
     #serpent-transition canvas {
+      position: relative;
       display: block;
       width: 100%;
       height: 100%;
@@ -151,7 +165,7 @@
       pointer-events: none;
       z-index: 1;
       opacity: 0.038;
-      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+      background-image: var(--grain-texture);
     }
 
     /* Scroll Progress Indicator Bar */
@@ -1697,7 +1711,7 @@
           </div>
 
           <div class="specs-pill-bar">
-            <span><strong>v1.8.1</strong> WEBSITE</span>
+            <span><strong>v1.8.2</strong> WEBSITE</span>
             <span>·</span>
             <span><strong>ANDROID 8.0+</strong></span>
             <span>·</span>
@@ -2014,7 +2028,7 @@
         <span style="font-family: var(--font-sanskrit); font-size: 18px; color: var(--gold);">ज्ञ</span>
         <div>
           <div class="sticky-title">GYAN CHAUPAR</div>
-          <div class="sticky-meta">Website v1.8.1 · APK v1.5 · 23.2 MB</div>
+          <div class="sticky-meta">Website v1.8.2 · APK v1.5 · 23.2 MB</div>
         </div>
       </div>
 
@@ -3864,7 +3878,7 @@
   </script>
 
   <!-- Opening Cinematic Serpent Strike Transition -->
-  <script src="assets/serpent-transition.js?v=1.8.1"></script>
+  <script src="assets/serpent-transition.js?v=1.8.2"></script>
   <script src="assets/monkey-sound.js"></script>
   <script src="assets/monkey-ladder.js"></script>
   <script src="assets/OrbitControls.js"></script>

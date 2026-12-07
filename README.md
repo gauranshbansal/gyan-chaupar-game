@@ -12,7 +12,7 @@
 <p align="center">
   <a href="https://github.com/gauranshbansal/gyan-chaupar-game/raw/main/assets/Gyan-Chaupar.apk"><img src="https://img.shields.io/badge/Download-APK%20(23.20%20MB)-gold.svg?style=flat-square" alt="Download APK"></a>
   <img src="https://img.shields.io/badge/Platform-Android%208.0%2B-green.svg?style=flat-square" alt="Android Platform">
-  <img src="https://img.shields.io/badge/Website-v1.8.1-blue.svg?style=flat-square" alt="Website v1.8.1">
+  <img src="https://img.shields.io/badge/Website-v1.8.2-blue.svg?style=flat-square" alt="Website v1.8.2">
   <img src="https://img.shields.io/badge/APK-v1.5-blue.svg?style=flat-square" alt="APK v1.5">
   <img src="https://img.shields.io/badge/Local%20Play-Offline-purple.svg?style=flat-square" alt="Local play works offline">
   <img src="https://img.shields.io/badge/License-MIT-amber.svg?style=flat-square" alt="MIT License">
@@ -29,7 +29,7 @@
 
 ## 🌿 How This Was Built (The Honest Story)
 
-Website version **1.8** adds the golden monkey-bar animation with mirrored return crossings, the interactive four-guardian explorer with compact icon controls and richer materials, and the recessed Sarpa Dansha stage. Website version **1.8.1** refines the opening serpent animation. The downloadable Android APK is release **1.5**.
+Website version **1.8** adds the golden monkey-bar animation with mirrored return crossings, the interactive four-guardian explorer with compact icon controls and richer materials, and the recessed Sarpa Dansha stage. Website version **1.8.2** brings the Sarpa Dansha palette, fluted brass and a warm backdrop to the opening animation. The downloadable Android APK is release **1.5**.
 
 The spark was simple: I was scrolling Instagram and stumbled across [this reel](https://www.instagram.com/reel/Dey_O80MbTK/?rpxt=aWE1OXh1eWFpcG1r) explaining how *Snakes and Ladders* was originally a deeply philosophical 72-square Vedic/Jain game called **Gyan Chaupar (Moksha Patam)**. The history fascinated me, and my immediate reaction was: *let's actually make this real*.
 

@@ -88,7 +88,7 @@
     // Pigment, relief and roughness stay separate so scales catch light without metallic outlines.
     function createScaleTextures(isBody) {
       const size = 512;
-      const [pigment, relief, roughness] = ['#302c23', '#555555', '#d2d2d2'].map(color => {
+      const [pigment, relief, roughness] = ['#19110e', '#555555', '#d2d2d2'].map(color => {
         const canvas = document.createElement('canvas');
         canvas.width = canvas.height = size;
         const ctx = canvas.getContext('2d');
@@ -101,6 +101,8 @@
       const rows = isBody ? 20 : 18;
       const cellW = size / cols;
       const cellH = size / rows;
+      const bronze = ['#462913', '#795026', '#986a38', '#482a17'];
+      const crimson = ['#230d0b', '#451b16', '#5e271d', '#2a100e'];
 
       for (let row = -1; row <= rows; row++) {
         for (let col = -1; col <= cols; col++) {
@@ -111,11 +113,11 @@
           const cy = (row + Math.cos(phaseX * 2.73 + phaseY * 3.17) * 0.08) * cellH;
           const u = ((cx + size) % size) / size;
           const flank = Math.abs(u - 0.5);
-          const saddle = 0.075 + 0.18 * Math.pow(Math.sin(phaseY / rows * Math.PI * 3), 2);
-          const marking = isBody ? Math.max(0, 1 - Math.abs(flank - saddle) / 0.095)
-            : 0.55 + 0.45 * Math.cos(phaseY * 0.57 + phaseX * 0.75);
-          const tone = 28 + Math.max(0, 5 - flank * 10) + grain * 4 - marking * 13;
-          const hue = 48 - marking * 17 + grain * 5;
+          const diamond = 1 - Math.abs((phaseY * 3 / rows % 1) * 2 - 1);
+          const stripe = isBody ? 0.035 + diamond * 0.18 : 0.17 + 0.044 * Math.sin(phaseY / rows * Math.PI * 4);
+          const isBronze = Math.abs(flank - stripe) < (isBody ? 0.026 : 0.035);
+          const hue = 24 + 3 * grain;
+          const tone = 13 + 2.5 * grain;
           const rx = cellW * (0.54 + grain * 0.035);
           const ry = cellH * (0.66 - grain * 0.04);
 
@@ -129,10 +131,14 @@
           };
 
           const color = pigment.createLinearGradient(cx, cy - ry, cx, cy + ry);
-          color.addColorStop(0, `hsl(${hue}, 21%, ${tone - 6}%)`);
-          color.addColorStop(0.48, `hsl(${hue}, 20%, ${tone + 1}%)`);
-          color.addColorStop(0.78, `hsl(${hue + 4}, 23%, ${tone + 3}%)`);
-          color.addColorStop(1, `hsl(${hue}, 23%, ${tone - 4}%)`);
+          let palette;
+          if (isBronze) palette = bronze;
+          else if (flank < stripe - 0.026) palette = crimson;
+          else palette = [-8, 0, 4, -4].map(offset => `hsl(${hue}, 34%, ${tone + offset}%)`);
+          color.addColorStop(0, palette[0]);
+          color.addColorStop(0.48, palette[1]);
+          color.addColorStop(0.78, palette[2]);
+          color.addColorStop(1, palette[3]);
           trace(pigment);
           pigment.fillStyle = color;
           pigment.fill();
@@ -148,7 +154,7 @@
           relief.fill();
 
           trace(roughness);
-          roughness.fillStyle = `hsl(0, 0%, ${66 + grain * 9 + marking * 5}%)`;
+          roughness.fillStyle = `hsl(0, 0%, ${(isBronze ? 58 : 72) + grain * 7}%)`;
           roughness.fill();
         }
       }
@@ -159,10 +165,10 @@
         for (let row = 0; row < scutes; row++) {
           const y = row * sh;
           const color = pigment.createLinearGradient(0, y, 0, y + sh);
-          color.addColorStop(0, '#4b4337');
-          color.addColorStop(0.45, '#7b6c54');
-          color.addColorStop(0.82, '#6a5d48');
-          color.addColorStop(1, '#4a3d30');
+          color.addColorStop(0, '#3b2519');
+          color.addColorStop(0.45, '#754c2a');
+          color.addColorStop(0.82, '#593822');
+          color.addColorStop(1, '#382117');
           for (const x of [0, size * 0.88]) {
             const width = size * 0.12;
             pigment.fillStyle = color;
@@ -271,23 +277,23 @@
     // 2. SINGLE-DRAW-CALL MERGED GOLDEN LADDER GEOMETRY
     // =========================================================================
 
-    function mergeBufferGeometries(geos) {
+    function mergeLadderParts(parts) {
       let totalVerts = 0;
       let totalIndices = 0;
-      for (let i = 0; i < geos.length; i++) {
-        totalVerts += geos[i].attributes.position.count;
-        totalIndices += geos[i].index.count;
+      for (const { geometry } of parts) {
+        totalVerts += geometry.attributes.position.count;
+        totalIndices += geometry.index.count;
       }
 
       const positions = new Float32Array(totalVerts * 3);
       const normals = new Float32Array(totalVerts * 3);
       const uvs = new Float32Array(totalVerts * 2);
+      const colors = new Float32Array(totalVerts * 3);
       const indices = new Uint32Array(totalIndices);
 
       let vOff = 0;
       let iOff = 0;
-      for (let i = 0; i < geos.length; i++) {
-        const g = geos[i];
+      for (const { geometry: g, tint } of parts) {
         const p = g.attributes.position.array;
         const n = g.attributes.normal.array;
         const u = g.attributes.uv.array;
@@ -296,6 +302,12 @@
         positions.set(p, vOff * 3);
         normals.set(n, vOff * 3);
         uvs.set(u, vOff * 2);
+        for (let k = 0; k < g.attributes.position.count; k++) {
+          const i = (vOff + k) * 3;
+          colors[i] = tint.r;
+          colors[i + 1] = tint.g;
+          colors[i + 2] = tint.b;
+        }
         for (let k = 0; k < idx.length; k++) {
           indices[iOff + k] = idx[k] + vOff;
         }
@@ -309,6 +321,7 @@
       merged.setAttribute('position', new THREE.BufferAttribute(positions, 3));
       merged.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
       merged.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+      merged.setAttribute('color', new THREE.BufferAttribute(colors, 3));
       merged.setIndex(new THREE.BufferAttribute(indices, 1));
       return merged;
     }
@@ -324,21 +337,33 @@
       const scale = new THREE.Vector3(1, 1, 1);
       const pos = new THREE.Vector3();
 
-      const addPart = (geo, px, py, pz, rx = 0, ry = 0, rz = 0) => {
+      const addPart = (geo, px, py, pz, rx = 0, ry = 0, rz = 0, finish = 0xffffff) => {
         quat.setFromEuler(new THREE.Euler(rx, ry, rz));
         pos.set(px, py, pz);
         mat.compose(pos, quat, scale);
         geo.applyMatrix4(mat);
-        parts.push(geo);
+        parts.push({ geometry: geo, tint: new THREE.Color(finish) });
       };
 
-      // Two vertical side rails + turned lotus finials
+      // Fluted rails with turned lotus finials and polished ferrules.
+      const rail = new THREE.CylinderGeometry(RAIL_R, RAIL_R, 7.2, 48);
+      const railVertices = rail.attributes.position;
+      for (let i = 0; i < railVertices.count; i++) {
+        const x = railVertices.getX(i), z = railVertices.getZ(i);
+        const groove = 0.5 + 0.5 * Math.cos(Math.atan2(z, x) * 8);
+        const radius = 1 - 0.16 * groove * groove;
+        railVertices.setXYZ(i, x * radius, railVertices.getY(i), z * radius);
+      }
+      rail.computeVertexNormals();
       const finialPts = [
         new THREE.Vector2(0.0, 0.0),
         new THREE.Vector2(0.095, 0.0),
         new THREE.Vector2(0.102, 0.05),
+        new THREE.Vector2(0.102, 0.072),
         new THREE.Vector2(0.070, 0.11),
+        new THREE.Vector2(0.076, 0.142),
         new THREE.Vector2(0.112, 0.22),
+        new THREE.Vector2(0.118, 0.248),
         new THREE.Vector2(0.088, 0.32),
         new THREE.Vector2(0.050, 0.40),
         new THREE.Vector2(0.072, 0.46),
@@ -347,20 +372,31 @@
       ];
 
       [-RAIL_X, RAIL_X].forEach((x) => {
-        addPart(new THREE.CylinderGeometry(RAIL_R, RAIL_R, 7.2, 18), x, -0.5, 0);
-        addPart(new THREE.LatheGeometry(finialPts, 18), x, 3.1, 0);
+        addPart(rail.clone(), x, -0.5, 0, 0, 0, 0, 0xd3b694);
+        addPart(new THREE.LatheGeometry(finialPts, 32), x, 3.1, 0);
+        addPart(new THREE.TorusGeometry(0.079, 0.009, 8, 24), x, 3.08, 0, Math.PI * 0.5);
       });
+      rail.dispose();
 
-      // 9 beveled horizontal rungs + embossed joint rings & collars
+      // Pressed rosettes crown the center of each rung.
+      const petal = new THREE.SphereGeometry(0.036, 8, 6).scale(0.51, 1.02, 0.31);
       for (let i = 0; i < 9; i++) {
         const y = -2.42 + i * 0.60;
         addPart(new THREE.CylinderGeometry(0.041, 0.041, RAIL_X * 2, 14), 0, y, 0, 0, 0, Math.PI * 0.5);
-        addPart(new THREE.TorusGeometry(0.046, 0.010, 8, 16), 0, y, 0, 0, Math.PI * 0.5, 0);
+        addPart(new THREE.CylinderGeometry(0.082, 0.075, 0.020, 24), 0, y, 0.042, Math.PI * 0.5, 0, 0, 0xbb8e65);
+        addPart(new THREE.TorusGeometry(0.079, 0.006, 6, 24), 0, y, 0.054);
+        addPart(new THREE.SphereGeometry(0.023, 10, 8).scale(1, 1, 0.45), 0, y, 0.069);
+        for (let leaf = 0; leaf < 6; leaf++) {
+          const angle = leaf * Math.PI / 3;
+          addPart(petal.clone(), -Math.sin(angle) * 0.038, y + Math.cos(angle) * 0.038, 0.062, 0, 0, angle, 0xffe5bc);
+        }
 
         [-1, 1].forEach((side) => {
           const xr = side * RAIL_X;
           addPart(new THREE.TorusGeometry(RAIL_R + 0.013, 0.016, 8, 16), xr, y + 0.052, 0, Math.PI * 0.5, 0, 0);
           addPart(new THREE.TorusGeometry(RAIL_R + 0.013, 0.016, 8, 16), xr, y - 0.052, 0, Math.PI * 0.5, 0, 0);
+          addPart(new THREE.TorusGeometry(RAIL_R + 0.005, 0.006, 6, 18), xr, y + 0.082, 0, Math.PI * 0.5);
+          addPart(new THREE.TorusGeometry(RAIL_R + 0.005, 0.006, 6, 18), xr, y - 0.082, 0, Math.PI * 0.5);
           addPart(
             new THREE.CylinderGeometry(0.052, 0.066, 0.085, 12),
             xr - side * 0.085,
@@ -372,8 +408,9 @@
           );
         });
       }
+      petal.dispose();
 
-      return mergeBufferGeometries(parts);
+      return mergeLadderParts(parts);
     }
 
     // =========================================================================
@@ -754,8 +791,7 @@
       const trackTex = (t) => { textures.push(t); return t; };
 
       const scene = new THREE.Scene();
-      scene.background = new THREE.Color(0x0e0e0d);
-      scene.fog = new THREE.FogExp2(0x0e0e0d, 0.06);
+      scene.fog = new THREE.FogExp2(0x1a100b, 0.055);
 
       const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.04, 55);
       camera.position.copy(_camBasePos);
@@ -764,9 +800,10 @@
       const renderer = new THREE.WebGLRenderer({
         antialias: true,
         powerPreference: 'high-performance',
-        alpha: false,
+        alpha: true,
         stencil: false
       });
+      renderer.setClearColor(0x000000, 0);
       renderer.shadowMap.enabled = false;
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
       renderer.setSize(window.innerWidth, window.innerHeight);
@@ -775,22 +812,22 @@
       renderer.domElement.style.opacity = '0';
       overlayEl.insertBefore(renderer.domElement, vignetteEl);
 
-      // A neutral key reveals the scales, with a low cool fill and a warm edge.
-      scene.add(new THREE.HemisphereLight(0xc5c5bb, 0x514436, 0.57));
+      // Match the warm Sarpa Dansha lighting with a restrained fill.
+      scene.add(new THREE.HemisphereLight(0xe1c8aa, 0x4e3227, 0.63));
 
       const keyLight = new THREE.DirectionalLight(0xffecd1, 2.15);
       keyLight.position.set(-3.8, 4.8, 4.1);
       scene.add(keyLight);
 
-      const frontFill = new THREE.DirectionalLight(0xb6c9d3, 0.54);
+      const frontFill = new THREE.DirectionalLight(0xe6cbb1, 0.47);
       frontFill.position.set(3.0, 0.35, 4.4);
       scene.add(frontFill);
 
-      const rimLight = new THREE.DirectionalLight(0xdab282, 1.25);
+      const rimLight = new THREE.DirectionalLight(0xeab984, 1.4);
       rimLight.position.set(2.1, 3.2, -4.4);
       scene.add(rimLight);
 
-      const ladderGlow = new THREE.PointLight(0xcfad72, 0.0, 12);
+      const ladderGlow = new THREE.PointLight(0xe5b86b, 0.0, 12);
       ladderGlow.position.set(0, 0.4, LADDER_Z - 1.5);
       scene.add(ladderGlow);
 
@@ -805,9 +842,10 @@
           map: goldTex.map,
           bumpMap: goldTex.bumpMap,
           bumpScale: 0.010,
-          color: 0xba9d70,
-          metalness: 0.68,
-          roughness: 0.42
+          color: 0xffdfa9,
+          vertexColors: true,
+          metalness: 0.62,
+          roughness: 0.34
         }))
       );
       ladderMesh.position.set(0, -10.8, LADDER_Z);
@@ -877,12 +915,13 @@
       upperLocal.add(new THREE.Mesh(trackGeo(createBrowRidgeGeometry(1)), headScaleMat));
       upperLocal.add(new THREE.Mesh(trackGeo(createBrowRidgeGeometry(-1)), headScaleMat));
 
-      const eyeGeo = trackGeo(createForwardEyeGeometry(0.138));
-      const corneaGeo = trackGeo(new THREE.SphereGeometry(0.14, 22, 14, 0, Math.PI));
+      const eyeGeo = trackGeo(createForwardEyeGeometry(0.153));
+      const corneaGeo = trackGeo(new THREE.SphereGeometry(0.155, 22, 14, 0, Math.PI));
       [-1, 1].forEach((side) => {
         const eyeAsm = new THREE.Group();
-        eyeAsm.position.set(side * 0.49, 0.255, 0.49);
-        eyeAsm.rotation.y = side * 0.32;
+        eyeAsm.position.set(side * 0.55, 0.29, 0.48);
+        eyeAsm.rotation.y = side * 0.78;
+        eyeAsm.scale.set(1, 0.93, 0.72);
         eyeAsm.add(new THREE.Mesh(eyeGeo, eyeIrisMat));
         eyeAsm.add(new THREE.Mesh(corneaGeo, corneaMat));
         upperLocal.add(eyeAsm);
@@ -1284,7 +1323,7 @@
         const ascU = Math.min(1, t / 0.85);
         const ascEase = 0.35 * (1.0 - Math.pow(1.0 - ascU, 4)) + 0.65 * smootherstep(0.0, 0.85, t);
         ladderMesh.position.y = -10.8 * (1.0 - ascEase);
-        ladderGlow.intensity = ascEase * 1.0;
+        ladderGlow.intensity = ascEase * 1.45;
 
         // 2–4. Viper Emergence, Helical Coiling, S-Coil Lock-On & Strike
         const snakeVisible = t >= 0.42;
