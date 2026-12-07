@@ -17,7 +17,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Yatra+One&family=Playfair+Display:ital,wght@0,500;1,400&display=swap" rel="stylesheet">
   <script src="assets/three.min.js"></script>
   <script src="assets/serpent-mouth.js"></script>
-  <link rel="stylesheet" href="assets/monkey-ladder.css">
+  <link rel="stylesheet" href="assets/monkey-ladder.css?v=2">
 
   <style>
     /* ==========================================================================
@@ -1746,10 +1746,11 @@
     </section>
 
     <!-- A quiet, full-width golden ladder and its playful little pilgrim. -->
-    <div class="monkey-ladder">
+    <div id="ladder-monkey" class="monkey-ladder">
       <div class="monkey-ladder-rails"></div>
       <svg class="monkey-ladder-scene" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg>
-      <button class="monkey-hit-target" type="button" aria-label="Poke the monkey and watch it fall and revive" title="Poke the monkey"></button>
+      <button class="monkey-hit-target" type="button" aria-label="Ladder monkey" aria-description="Activate to make it fall. Use the left and right arrow keys to choose a rung, then activate to release."></button>
+      <span class="monkey-hint" aria-hidden="true">Tap to drop · Hold to move</span>
       <span class="monkey-status" role="status" aria-live="polite"></span>
     </div>
 
@@ -3880,7 +3881,7 @@
   <!-- Opening Cinematic Serpent Strike Transition -->
   <script src="assets/serpent-transition.js?v=1.8.2"></script>
   <script src="assets/monkey-sound.js"></script>
-  <script src="assets/monkey-ladder.js"></script>
+  <script src="assets/monkey-ladder.js?v=3"></script>
   <script src="assets/OrbitControls.js"></script>
   <script src="assets/guardian-models.js"></script>
   <script src="assets/guardians.js"></script>

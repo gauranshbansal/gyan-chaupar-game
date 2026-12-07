@@ -7,9 +7,10 @@
   overflow: visible;
   pointer-events: none;
   contain: layout;
+  scroll-margin-top: 96px;
   z-index: 3;
 }
-.monkey-ladder.is-reacting { z-index: 25; }
+.monkey-ladder.is-reacting, .monkey-ladder.is-held { z-index: 25; }
 
 .monkey-ladder-rails {
   position: absolute;
@@ -36,17 +37,29 @@
 .monkey-hit-target {
   position: absolute; left: 0; top: 32px; width: 80px; height: 100px;
   border: 0; border-radius: 42%; padding: 0; background: transparent;
-  pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent;
-  touch-action: manipulation;
+  pointer-events: auto; cursor: grab; -webkit-tap-highlight-color: transparent;
+  touch-action: none; -webkit-touch-callout: none;
 }
 .monkey-hit-target:focus-visible {
   outline: 1px solid #e6c98f; outline-offset: 3px;
   box-shadow: 0 0 20px #d4af3726;
 }
 .monkey-hit-target:disabled { pointer-events: none; cursor: default; }
+.monkey-hit-target:active, .monkey-ladder.is-held .monkey-hit-target { cursor: grabbing; }
 .monkey-ladder.is-hovered [data-monkey] { filter: drop-shadow(0 0 4px #e9c77d66); }
 .monkey-ladder.is-reviving [data-monkey] { filter: drop-shadow(0 0 8px #f8e7acb3); }
+[data-rung-glow] { filter: drop-shadow(0 0 4px #ffcc70); }
 [data-soul] { filter: drop-shadow(0 0 7px #f9e6aca6); }
+.monkey-hint {
+  position: absolute; inset: 0 12px auto;
+  color: #f2d59b; font-size: 12px; font-weight: 500; line-height: 18px;
+  text-align: center; opacity: 0;
+}
+.monkey-ladder.is-hovered .monkey-hint, .monkey-ladder.is-held .monkey-hint,
+.monkey-hit-target:focus-visible ~ .monkey-hint { opacity: 1; }
+@media (hover: none) {
+  .monkey-ladder:not(.is-reacting) .monkey-hint { opacity: 1; }
+}
 .monkey-status {
   position: absolute; width: 1px; height: 1px; overflow: hidden;
   clip-path: inset(50%); white-space: nowrap;
