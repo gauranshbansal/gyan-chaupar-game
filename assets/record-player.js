@@ -16,12 +16,12 @@
   const storageKey = 'gyan-chaupar:record-player';
 
   const records = [
-    { id: 'moon-on-the-board', title: 'Moon on the Board', collection: 'midnight', seconds: 53 },
-    { id: 'indigo-rungs', title: 'Indigo Rungs', collection: 'midnight', seconds: 47 },
-    { id: 'courtyard-steps', title: 'Courtyard Steps', collection: 'lamplight', seconds: 40 },
-    { id: 'the-brass-lamp', title: 'The Brass Lamp', collection: 'lamplight', seconds: 51 },
-    { id: 'lacquer-and-smoke', title: 'Lacquer & Smoke', collection: 'ember', seconds: 46 },
-    { id: 'serpents-wake', title: 'Serpent’s Wake', collection: 'ember', seconds: 42 }
+    { id: 'moon-on-the-board', title: 'Moon on the Board', collection: 'midnight', seconds: 69 },
+    { id: 'indigo-rungs', title: 'Indigo Rungs', collection: 'midnight', seconds: 64 },
+    { id: 'courtyard-steps', title: 'Courtyard Steps', collection: 'lamplight', seconds: 58 },
+    { id: 'the-brass-lamp', title: 'The Brass Lamp', collection: 'lamplight', seconds: 63 },
+    { id: 'lacquer-and-smoke', title: 'Lacquer & Smoke', collection: 'ember', seconds: 71 },
+    { id: 'serpents-wake', title: 'Serpent’s Wake', collection: 'ember', seconds: 66 }
   ];
   const collectionByTheme = {
     'midnight-indigo': 'midnight',
@@ -40,7 +40,7 @@
   const saved = readSettings();
   const currentTheme = document.documentElement.dataset.theme;
   const defaultCollection = collectionByTheme[currentTheme] || 'lamplight';
-  let selected = records.find(record => record.id === saved?.record) ||
+  let selected = records.find(record => saved?.theme === currentTheme && record.id === saved?.record) ||
     records.find(record => record.collection === defaultCollection);
   let request = 0;
   let closeTimer;
@@ -51,7 +51,11 @@
 
   function saveSettings() {
     try {
-      localStorage.setItem(storageKey, JSON.stringify({ record: selected.id, volume: Number(volume.value) / 100 }));
+      localStorage.setItem(storageKey, JSON.stringify({
+        theme: document.documentElement.dataset.theme,
+        record: selected.id,
+        volume: Number(volume.value) / 100
+      }));
     } catch {
       // The current visit can still play music with browser storage disabled.
     }
@@ -83,7 +87,7 @@
     if (record !== selected || !audio.getAttribute('src') || audio.error) {
       player.dataset.playing = 'false';
       selected = record;
-      audio.src = new URL(`${selected.id}.mp3`, recordsPath).href;
+      audio.src = new URL(`${selected.id}.mp3?v=2`, recordsPath).href;
       saveSettings();
     }
     announce(`Loading ${selected.title}`);
@@ -112,7 +116,7 @@
       button.className = 'record-track';
       button.value = record.id;
       title.textContent = record.title;
-      duration.textContent = `0:${String(record.seconds).padStart(2, '0')}`;
+      duration.textContent = `${Math.floor(record.seconds / 60)}:${String(record.seconds % 60).padStart(2, '0')}`;
       button.append(title, duration);
       button.addEventListener('click', () => { void toggle(record); });
       row.append(button);

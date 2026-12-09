@@ -37,21 +37,74 @@
       });
     })();
 
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const mountSerpentOpening = (() => {
       const root = document.documentElement;
-      root.classList.add('opening-active');
-      const revealTimeout = setTimeout(() => root.classList.remove('opening-active'), 3200);
-      window.addEventListener('serpentTransitionComplete', () => clearTimeout(revealTimeout), { once: true });
-    }
+      let revealTimeout;
+      let video;
+      let finished = false;
+
+      function showHomepage() {
+        root.classList.remove('opening-active');
+        document.getElementById('serpent-transition')?.classList.add('is-done');
+        document.getElementById('site-root')?.classList.add('revealed');
+      }
+
+      function finish() {
+        if (finished) return;
+        finished = true;
+        clearTimeout(revealTimeout);
+        showHomepage();
+        if (video) {
+          video.pause();
+          video.removeAttribute('src');
+          video.load();
+        }
+        window.dispatchEvent(new Event('serpentTransitionComplete'));
+      }
+
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        root.classList.add('opening-active');
+        revealTimeout = setTimeout(finish, 1900);
+        const orientation = matchMedia('(max-aspect-ratio: 4/5)').matches ? 'portrait' : 'landscape';
+        const file = `assets/opening/serpent-${orientation}`;
+        video = document.createElement('video');
+        video.id = 'serpentOpeningVideo';
+        video.muted = true;
+        video.playsInline = true;
+        video.disablePictureInPicture = true;
+        video.tabIndex = -1;
+        video.preload = 'auto';
+        video.poster = `${file}.webp`;
+        video.addEventListener('playing', () => {
+          clearTimeout(revealTimeout);
+          revealTimeout = setTimeout(finish, Math.ceil(video.duration * 1000) + 270);
+        }, { once: true });
+        video.addEventListener('ended', finish, { once: true });
+        video.addEventListener('error', finish, { once: true });
+        video.src = `${file}.mp4`;
+      }
+
+      return () => {
+        if (finished) {
+          showHomepage();
+        } else if (!video) {
+          finish();
+        } else {
+          document.getElementById('serpent-transition').append(video);
+          video.play().catch(finish);
+        }
+      };
+    })();
   </script>
-  <link rel="preload" as="image" href="assets/historic_archival_board.jpg" media="(prefers-reduced-motion: no-preference)">
+  <link rel="preload" as="image" href="assets/opening/serpent-landscape.webp" media="(prefers-reduced-motion: no-preference) and (aspect-ratio > 4/5)">
+  <link rel="preload" as="image" href="assets/opening/serpent-portrait.webp" media="(prefers-reduced-motion: no-preference) and (max-aspect-ratio: 4/5)">
 
   <!-- Google Fonts: Classical Inscribed Display & Technical Monospace -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Yatra+One&family=Playfair+Display:ital,wght@0,500;1,400&display=swap" rel="stylesheet">
-  <script src="assets/three.min.js"></script>
-  <script src="assets/serpent-mouth.js?v=2"></script>
+  <script defer src="assets/three.min.js" fetchpriority="low"></script>
+  <script defer src="assets/serpent-mouth.js?v=2"></script>
   <link rel="stylesheet" href="assets/monkey-ladder.css?v=3">
 
   <style>
@@ -172,63 +225,14 @@
       display: block;
     }
 
-    .opening-archive {
-      position: absolute;
-      inset: 0;
-      background:
-        linear-gradient(180deg, #11090570, #20110b14 42%, #0a0707ad),
-        url("assets/historic_archival_board.jpg") center 62% / cover no-repeat;
-      opacity: .42;
-      filter: saturate(.62) contrast(1.08);
-      mask-image: radial-gradient(ellipse at 50% 47%, #000 10%, #000c 49%, transparent 82%);
-    }
-
-    .opening-shade {
-      position: absolute;
-      inset: 0;
-      background:
-        linear-gradient(92deg, #0b0807e8 0%, transparent 33%, transparent 67%, #0b0807df 100%),
-        radial-gradient(ellipse at 50% 46%, #23150f64 12%, #130b095e 53%, #090605d7 100%);
-    }
-
-    .opening-border {
-      position: absolute;
-      inset: clamp(12px, 3vw, 38px);
-      border: 1px solid #d3a26838;
-      outline: 1px solid #d3a26818;
-      outline-offset: 4px;
-      mask-image: radial-gradient(ellipse at 50% 50%, transparent 25%, #000 78%);
-    }
-
-    #serpent-transition canvas {
+    #serpent-transition video {
       position: absolute;
       inset: 0;
       display: block;
       width: 100%;
       height: 100%;
-      opacity: 0;
-    }
-
-    #serpent-vignette, #serpent-blackout {
-      position: absolute;
-      inset: 0;
-      opacity: 0;
-    }
-
-    #serpent-vignette {
-      background: radial-gradient(ellipse at 50% 48%, transparent 28%, #1009076e 67%, #090605ec 100%);
-    }
-
-    #serpent-blackout { background: #0c0807; }
-
-    @media (max-width: 680px) {
-      .opening-archive {
-        background-position: center, 50% 66%;
-        mask-image: radial-gradient(ellipse at 50% 50%, #000 11%, #000d 48%, transparent 91%);
-      }
-      .opening-shade {
-        background: radial-gradient(ellipse at 50% 44%, #21140f42 12%, #130b096e 63%, #090605d7 100%);
-      }
+      object-fit: cover;
+      pointer-events: none;
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -1679,7 +1683,7 @@
     }
   </style>
   <link rel="stylesheet" href="assets/explorer-polish.css?v=2">
-  <link rel="stylesheet" href="assets/record-player.css">
+  <link rel="stylesheet" href="assets/record-player.css?v=2">
 </head>
 <body>
 
@@ -1687,17 +1691,12 @@
   <canvas id="ambientCanvas" class="ambient-canvas" aria-hidden="true"></canvas>
   <div class="noise-overlay" aria-hidden="true"></div>
 
-  <!-- Drop-in Cinematic Serpent Opening Transition -->
-  <div id="serpent-transition" aria-hidden="true">
-    <div class="opening-archive"></div>
-    <div class="opening-shade"></div>
-    <div class="opening-border"></div>
-    <div id="serpent-vignette"></div>
-    <div id="serpent-blackout"></div>
-  </div>
+  <!-- The landscape and portrait clips are renders of assets/serpent-transition.js. -->
+  <div id="serpent-transition" aria-hidden="true"></div>
 
   <!-- Primary Website Container (Smoothly revealed upon serpent strike) -->
   <div id="site-root">
+    <script>mountSerpentOpening();</script>
 
     <!-- Scroll Progress Bar -->
     <div id="scrollProgressBar" class="scroll-progress-bar" aria-hidden="true"></div>
@@ -1800,25 +1799,25 @@
         <!-- Main Slide Viewport -->
         <div class="filmstrip-viewport" id="filmstripViewport" title="Click to zoom in full lightbox">
           <div class="filmstrip-slide active" data-index="0" data-caption="Architectural Graphite Elevation · Sacred Yaksha Token Figurine">
-            <img src="assets/stills/token_pencil_elevation.jpg" alt="Architectural Graphite Elevation">
+            <img src="assets/stills/token_pencil_elevation.jpg" alt="Architectural Graphite Elevation" loading="lazy" decoding="async">
           </div>
           <div class="filmstrip-slide" data-index="1" data-caption="The 72-Square Sacred Board (Top-Down View)">
-            <img src="assets/stills/06_gameplay_topdown.png" alt="72-Square Sacred Board">
+            <img data-src="assets/stills/06_gameplay_topdown.png" alt="72-Square Sacred Board" decoding="async">
           </div>
           <div class="filmstrip-slide" data-index="2" data-caption="Concept Sketchbook · Token Anatomy & Sacred Geometry Breakdown">
-            <img src="assets/stills/token_sketchbook_studies.jpg" alt="Token Concept Sketchbook">
+            <img data-src="assets/stills/token_sketchbook_studies.jpg" alt="Token Concept Sketchbook" decoding="async">
           </div>
           <div class="filmstrip-slide" data-index="3" data-caption="Square Philosophy, Lore & Sanskrit Inspection">
-            <img src="assets/stills/09_square_inspection.png" alt="Square Lore Inspection">
+            <img data-src="assets/stills/09_square_inspection.png" alt="Square Lore Inspection" decoding="async">
           </div>
           <div class="filmstrip-slide" data-index="4" data-caption="Yaksha Guardian Archetype & Pilgrim Selection">
-            <img src="assets/stills/04_pilgrim_setup.png" alt="Yaksha Pilgrim Selection">
+            <img data-src="assets/stills/04_pilgrim_setup.png" alt="Yaksha Pilgrim Selection" decoding="async">
           </div>
           <div class="filmstrip-slide" data-index="5" data-caption="Sanctum Title Portal Chamber">
-            <img src="assets/stills/01_welcome_screen.png" alt="Welcome Sanctum Portal">
+            <img data-src="assets/stills/01_welcome_screen.png" alt="Welcome Sanctum Portal" decoding="async">
           </div>
           <div class="filmstrip-slide" data-index="6" data-caption="The 10-Panel Karmic Tapestry Chronicles">
-            <img src="assets/campaign.png" alt="10-Panel Karmic Tapestry">
+            <img data-src="assets/campaign.png" alt="10-Panel Karmic Tapestry" decoding="async">
           </div>
         </div>
 
@@ -1837,31 +1836,31 @@
         <!-- Thumbnails Strip -->
         <div class="thumbnails-track" id="thumbsTrack">
           <div class="thumb-item active" data-index="0">
-            <img src="assets/stills/token_pencil_elevation.jpg" alt="Architectural Graphite Elevation">
+            <img src="assets/stills/thumbs/pencil-elevation.webp" alt="Architectural Graphite Elevation" loading="lazy">
             <span class="thumb-item-num">01</span>
           </div>
           <div class="thumb-item" data-index="1">
-            <img src="assets/stills/06_gameplay_topdown.png" alt="72-Square Sacred Board">
+            <img src="assets/stills/thumbs/sacred-board.webp" alt="72-Square Sacred Board" loading="lazy">
             <span class="thumb-item-num">02</span>
           </div>
           <div class="thumb-item" data-index="2">
-            <img src="assets/stills/token_sketchbook_studies.jpg" alt="Thumb 3">
+            <img src="assets/stills/thumbs/sketchbook.webp" alt="Token Concept Sketchbook" loading="lazy">
             <span class="thumb-item-num">03</span>
           </div>
           <div class="thumb-item" data-index="3">
-            <img src="assets/stills/09_square_inspection.png" alt="Thumb 4">
+            <img src="assets/stills/thumbs/square-inspection.webp" alt="Square Lore Inspection" loading="lazy">
             <span class="thumb-item-num">04</span>
           </div>
           <div class="thumb-item" data-index="4">
-            <img src="assets/stills/04_pilgrim_setup.png" alt="Thumb 5">
+            <img src="assets/stills/thumbs/pilgrim-setup.webp" alt="Yaksha Pilgrim Selection" loading="lazy">
             <span class="thumb-item-num">05</span>
           </div>
           <div class="thumb-item" data-index="5">
-            <img src="assets/stills/01_welcome_screen.png" alt="Thumb 6">
+            <img src="assets/stills/thumbs/welcome.webp" alt="Welcome Sanctum Portal" loading="lazy">
             <span class="thumb-item-num">06</span>
           </div>
           <div class="thumb-item" data-index="6">
-            <img src="assets/campaign.png" alt="Thumb 7">
+            <img src="assets/stills/thumbs/tapestry.webp" alt="10-Panel Karmic Tapestry" loading="lazy">
             <span class="thumb-item-num">07</span>
           </div>
         </div>
@@ -1876,11 +1875,11 @@
 
       <div class="comparison-container" id="comparisonSlider">
         <!-- Background (Restored 3D Carved Board) -->
-        <img class="comparison-img" src="assets/stills/06_gameplay_topdown.png" alt="Restored 3D Board">
+        <img class="comparison-img" src="assets/stills/06_gameplay_topdown.png" alt="Restored 3D Board" loading="lazy" decoding="async">
 
         <!-- Foreground (Historic Museum Artifact) -->
         <div class="comparison-before" id="comparisonBefore">
-          <img class="comparison-img" id="comparisonBeforeImg" src="assets/historic_archival_board.jpg" alt="18th-Century Painted Cloth Gyan Chaupar (National Museum of India)">
+          <img class="comparison-img" id="comparisonBeforeImg" src="assets/historic_archival_board.jpg" alt="18th-Century Painted Cloth Gyan Chaupar (National Museum of India)" loading="lazy" decoding="async">
         </div>
 
         <!-- Draggable Handle -->
@@ -1936,7 +1935,7 @@
       <div class="token-explorer-container">
         <div class="token-viewport" id="tokenViewport">
           <canvas id="tokenCanvas" role="img" aria-label="Interactive 3D Kubera guardian figurine"></canvas>
-          <img id="tokenFallback" src="assets/token_stills/token_kubera_front_color_2048px.png" alt="Kubera guardian figurine" style="position:absolute;inset:12% 25%;width:50%;height:70%;object-fit:contain;pointer-events:none;" />
+          <img id="tokenFallback" src="assets/token_stills/token_kubera_front_color_2048px.png" alt="Kubera guardian figurine" loading="lazy" decoding="async" style="position:absolute;inset:12% 25%;width:50%;height:70%;object-fit:contain;pointer-events:none;" />
           <p id="tokenStatus" role="status" hidden style="position:absolute;bottom:110px;left:20px;right:20px;text-align:center;color:var(--gold-bright);font-size:11px;"></p>
 
           <div class="token-hud-header">
@@ -2100,6 +2099,7 @@
       </div>
       <ul class="record-tracks" aria-label="Tracks"></ul>
       <label class="record-volume">Volume <input type="range" min="0" max="100" value="62"></label>
+      <a class="record-credits" href="assets/records/piano-credits.txt" target="_blank" rel="noopener">Piano credits</a>
       <p class="record-status" role="status"></p>
     </section>
     <audio preload="none" loop></audio>
@@ -2268,6 +2268,11 @@
       thumbs.forEach((t, i) => t.classList.toggle('active', i === currentSlide));
 
       const activeSlide = slides[currentSlide];
+      const image = activeSlide.querySelector('img[data-src]');
+      if (image) {
+        image.src = image.dataset.src;
+        delete image.dataset.src;
+      }
       if (captionEl) captionEl.textContent = activeSlide.getAttribute('data-caption');
       if (counterEl) counterEl.textContent = `0${currentSlide + 1} / 0${slides.length}`;
 
@@ -3919,19 +3924,24 @@
       requestAnimationFrame(animateSerpent);
     }
 
-    // Initialize serpent after DOM loads
+    // Build the interactive model only when its section approaches the viewport.
     window.addEventListener('DOMContentLoaded', () => {
-      initSerpentInteractive();
-    });
+      const container = document.getElementById('serpentContainer');
+      if (!container) return;
+      const observer = new IntersectionObserver(([entry]) => {
+        if (!entry.isIntersecting) return;
+        observer.disconnect();
+        initSerpentInteractive();
+      }, { rootMargin: '320px' });
+      observer.observe(container);
+    }, { once: true });
   </script>
 
-  <!-- Opening Cinematic Serpent Strike Transition -->
-  <script src="assets/serpent-transition.js?v=1.8.3"></script>
-  <script src="assets/monkey-sound.js"></script>
-  <script src="assets/monkey-ladder.js?v=4"></script>
-  <script src="assets/OrbitControls.js"></script>
-  <script src="assets/guardian-models.js"></script>
-  <script src="assets/guardians.js?v=2"></script>
-  <script src="assets/record-player.js"></script>
+  <script defer src="assets/monkey-sound.js"></script>
+  <script defer src="assets/monkey-ladder.js?v=4"></script>
+  <script defer src="assets/OrbitControls.js"></script>
+  <script defer src="assets/guardian-models.js"></script>
+  <script defer src="assets/guardians.js?v=2"></script>
+  <script defer src="assets/record-player.js?v=2"></script>
 </body>
 </html>

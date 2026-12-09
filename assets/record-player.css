@@ -181,6 +181,8 @@
   margin: 12px 4px 0;
 }
 .record-volume input { flex: 1; min-width: 0; min-height: 24px; accent-color: var(--record-accent); }
+.record-credits { display: inline-block; margin: 4px 4px 0; color: var(--record-accent); font-size: 10px; }
+.record-credits:focus-visible { outline: 2px solid var(--record-accent); outline-offset: 2px; }
 .record-status:not(.is-error) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .record-status.is-error { margin: 8px 4px 0; color: #ffc9ba; }
 
