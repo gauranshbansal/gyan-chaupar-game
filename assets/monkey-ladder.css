@@ -12,18 +12,6 @@
 }
 .monkey-ladder.is-reacting, .monkey-ladder.is-held { z-index: 25; }
 
-.monkey-ladder-rails {
-  position: absolute;
-  inset: 23px 0 auto;
-  height: 15px;
-  border-top: 1px solid #c8a45b;
-  border-bottom: 1px solid #c8a45b;
-  background:
-    repeating-linear-gradient(90deg, transparent 0 20px, #b68e46 20px 22px, transparent 22px 42px),
-    linear-gradient(180deg, #d4af3708, #d4af3714);
-  box-shadow: 0 -1px 0 #fae8b819, 0 1px 0 #382411, 0 0 12px #d4af3710;
-}
-
 .monkey-ladder-scene {
   position: absolute;
   inset: 0;
@@ -31,8 +19,9 @@
   width: 100%;
   height: 144px;
   overflow: visible;
-  filter: drop-shadow(0 3px 4px #0008);
 }
+.monkey-ladder-scene [data-ladder-metal] { filter: drop-shadow(0 2px 2px #160a05b8); }
+.monkey-ladder-scene [data-monkey] { filter: drop-shadow(0 2px 2px #0b0604b3); }
 
 .monkey-hit-target {
   position: absolute; left: 0; top: 32px; width: 80px; height: 100px;
@@ -46,7 +35,9 @@
 }
 .monkey-hit-target:disabled { pointer-events: none; cursor: default; }
 .monkey-hit-target:active, .monkey-ladder.is-held .monkey-hit-target { cursor: grabbing; }
-.monkey-ladder.is-hovered [data-monkey] { filter: drop-shadow(0 0 4px #e9c77d66); }
+.monkey-ladder.is-hovered [data-monkey] {
+  filter: drop-shadow(0 2px 2px #0b0604b3) drop-shadow(0 0 3px #e9c77d57);
+}
 .monkey-ladder.is-reviving [data-monkey] { filter: drop-shadow(0 0 8px #f8e7acb3); }
 [data-rung-glow] { filter: drop-shadow(0 0 4px #ffcc70); }
 [data-soul] { filter: drop-shadow(0 0 7px #f9e6aca6); }
