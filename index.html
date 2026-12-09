@@ -320,7 +320,9 @@
     .floating-nav {
       position: fixed;
       top: 24px;
-      right: 32px;
+      left: 50%;
+      width: max-content;
+      transform: translateX(-50%);
       z-index: 999;
       display: flex;
       gap: 6px;
@@ -1677,6 +1679,7 @@
     }
   </style>
   <link rel="stylesheet" href="assets/explorer-polish.css?v=2">
+  <link rel="stylesheet" href="assets/record-player.css">
 </head>
 <body>
 
@@ -2082,6 +2085,26 @@
     </div>
   </div>
   </div> <!-- /#site-root -->
+
+  <aside class="record-player" id="recordPlayer" aria-label="Gyan Chaupar soundtrack" hidden>
+    <div class="record-dock">
+      <button class="record-library" type="button" aria-label="Record collection" aria-expanded="false" aria-controls="recordPanel">
+        <span class="record-disc" aria-hidden="true"></span>
+      </button>
+      <button class="record-transport" type="button">Play</button>
+    </div>
+    <section class="record-panel" id="recordPanel" aria-label="Record collection" hidden>
+      <div class="record-collections" role="group" aria-label="Collections">
+        <button type="button" data-collection="midnight" aria-pressed="false">Midnight</button>
+        <button type="button" data-collection="lamplight" aria-pressed="false">Lamplight</button>
+        <button type="button" data-collection="ember" aria-pressed="false">Ember</button>
+      </div>
+      <ul class="record-tracks" aria-label="Tracks"></ul>
+      <label class="record-volume">Volume <input type="range" min="0" max="100" value="62"></label>
+      <p class="record-status" role="status"></p>
+    </section>
+    <audio preload="none" loop></audio>
+  </aside>
 
   <!-- ==========================================================================
        CLIENT-SIDE SCRIPTS: INTERACTIONS, PARALLAX, GALLERY & DOWNLOAD FEEDBACK
@@ -3910,5 +3933,6 @@
   <script src="assets/OrbitControls.js"></script>
   <script src="assets/guardian-models.js"></script>
   <script src="assets/guardians.js?v=2"></script>
+  <script src="assets/record-player.js"></script>
 </body>
 </html>
