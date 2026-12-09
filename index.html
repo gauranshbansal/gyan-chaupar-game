@@ -11,12 +11,22 @@
   <meta name="description" content="Gyan Chaupar (Moksha Patam), the 72-square board game of karma and liberation, adapted for Android by Gauransh Bansal. Play locally offline or join an online room.">
   <title>GYAN CHAUPAR — Moksha Patam | Official Android APK</title>
 
+  <script>
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const root = document.documentElement;
+      root.classList.add('opening-active');
+      const revealTimeout = setTimeout(() => root.classList.remove('opening-active'), 3200);
+      window.addEventListener('serpentTransitionComplete', () => clearTimeout(revealTimeout), { once: true });
+    }
+  </script>
+  <link rel="preload" as="image" href="assets/historic_archival_board.jpg" media="(prefers-reduced-motion: no-preference)">
+
   <!-- Google Fonts: Classical Inscribed Display & Technical Monospace -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Yatra+One&family=Playfair+Display:ital,wght@0,500;1,400&display=swap" rel="stylesheet">
   <script src="assets/three.min.js"></script>
-  <script src="assets/serpent-mouth.js"></script>
+  <script src="assets/serpent-mouth.js?v=2"></script>
   <link rel="stylesheet" href="assets/monkey-ladder.css?v=2">
 
   <style>
@@ -82,15 +92,13 @@
        UNDERLYING WEBSITE SURFACE (Revealed as opening transition completes)
        ========================================================================== */
     #site-root {
-      opacity: 0;
-      transform: scale(0.978);
-      transition: opacity 0.72s cubic-bezier(0.22, 1, 0.36, 1), transform 0.88s cubic-bezier(0.22, 1, 0.36, 1);
-      will-change: opacity, transform;
+      transform: scale(1);
+      transition: opacity .19s ease-out;
     }
 
-    #site-root.revealed {
-      opacity: 1;
-      transform: scale(1);
+    .opening-active #site-root {
+      visibility: hidden;
+      opacity: .48;
     }
 
     /* ==========================================================================
@@ -99,64 +107,80 @@
     #serpent-transition {
       position: fixed;
       inset: 0;
-      width: 100vw;
-      height: 100vh;
+      display: none;
       z-index: 99999;
-      background:
-        radial-gradient(ellipse at 44% 34%, rgba(100, 62, 32, 0.29), transparent 54%),
-        radial-gradient(ellipse at 54% 63%, #24170f, #110b08 54%, #090705 84%);
+      isolation: isolate;
       overflow: hidden;
-      pointer-events: auto;
-      opacity: 1;
-      will-change: opacity;
-      cursor: pointer;
+      background: radial-gradient(ellipse at 50% 38%, #47271c 0%, #261710 42%, #0d0908 84%);
     }
 
-    #serpent-transition.is-done {
-      display: none !important;
-      pointer-events: none !important;
+    .opening-active #serpent-transition:not(.is-done) {
+      display: block;
     }
 
-    #serpent-transition::before {
-      content: '';
+    .opening-archive {
       position: absolute;
       inset: 0;
-      pointer-events: none;
-      background-image: var(--grain-texture);
-      background-size: 200px 200px;
-      opacity: 0.035;
+      background:
+        linear-gradient(180deg, #11090570, #20110b14 42%, #0a0707ad),
+        url("assets/historic_archival_board.jpg") center 62% / cover no-repeat;
+      opacity: .42;
+      filter: saturate(.62) contrast(1.08);
+      mask-image: radial-gradient(ellipse at 50% 47%, #000 10%, #000c 49%, transparent 82%);
+    }
+
+    .opening-shade {
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(92deg, #0b0807e8 0%, transparent 33%, transparent 67%, #0b0807df 100%),
+        radial-gradient(ellipse at 50% 46%, #23150f64 12%, #130b095e 53%, #090605d7 100%);
+    }
+
+    .opening-border {
+      position: absolute;
+      inset: clamp(12px, 3vw, 38px);
+      border: 1px solid #d3a26838;
+      outline: 1px solid #d3a26818;
+      outline-offset: 4px;
+      mask-image: radial-gradient(ellipse at 50% 50%, transparent 25%, #000 78%);
     }
 
     #serpent-transition canvas {
-      position: relative;
+      position: absolute;
+      inset: 0;
       display: block;
       width: 100%;
       height: 100%;
       opacity: 0;
-      will-change: opacity;
+    }
+
+    #serpent-vignette, #serpent-blackout {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
     }
 
     #serpent-vignette {
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      opacity: 0;
-      background: radial-gradient(
-        circle at center,
-        rgba(10, 9, 8, 0) 40%,
-        rgba(15, 11, 9, 0.16) 71%,
-        rgba(20, 12, 10, 0.68) 100%
-      );
-      will-change: opacity;
+      background: radial-gradient(ellipse at 50% 48%, transparent 28%, #1009076e 67%, #090605ec 100%);
     }
 
-    #serpent-blackout {
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      opacity: 0;
-      background: radial-gradient(circle at center, #0d0a08 28%, #070403 100%);
-      will-change: opacity;
+    #serpent-blackout { background: #0c0807; }
+
+    @media (max-width: 680px) {
+      .opening-archive {
+        background-position: center, 50% 66%;
+        mask-image: radial-gradient(ellipse at 50% 50%, #000 11%, #000d 48%, transparent 91%);
+      }
+      .opening-shade {
+        background: radial-gradient(ellipse at 50% 44%, #21140f42 12%, #130b096e 63%, #090605d7 100%);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      #site-root { transition: none; }
+      .opening-active #site-root { visibility: visible; opacity: 1; }
+      .opening-active #serpent-transition:not(.is-done) { display: none; }
     }
 
     .noise-overlay {
@@ -1653,6 +1677,9 @@
 
   <!-- Drop-in Cinematic Serpent Opening Transition -->
   <div id="serpent-transition" aria-hidden="true">
+    <div class="opening-archive"></div>
+    <div class="opening-shade"></div>
+    <div class="opening-border"></div>
     <div id="serpent-vignette"></div>
     <div id="serpent-blackout"></div>
   </div>
@@ -3879,7 +3906,7 @@
   </script>
 
   <!-- Opening Cinematic Serpent Strike Transition -->
-  <script src="assets/serpent-transition.js?v=1.8.2"></script>
+  <script src="assets/serpent-transition.js?v=1.8.3"></script>
   <script src="assets/monkey-sound.js"></script>
   <script src="assets/monkey-ladder.js?v=3"></script>
   <script src="assets/OrbitControls.js"></script>

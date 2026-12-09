@@ -1,4 +1,4 @@
-/* Mouth details for the interactive Sarpa Dansha model only. */
+/* Shared mouth details for Sarpa Dansha and the opening serpent. */
 (() => {
   'use strict';
   const THREE = window.THREE;
@@ -75,7 +75,7 @@
     return mesh;
   }
 
-  function createThroat(bumpMap, hingeZ, halfWidthAt) {
+  function createThroat(bumpMap, hingeZ, halfWidthAt, { opening = false } = {}) {
     // A single U-shaped lining: roof -> rear wall -> floor. Its only exposed
     // perimeter lies under the lips and cheeks; there is no floating throat rim.
     const roofRows = 24, backRows = 12, floorRows = 24, sides = 28;
@@ -84,14 +84,18 @@
     const colors = new Float32Array(positions.length);
     const uvs = new Float32Array((rows + 1) * (sides + 1) * 2);
     const indices = [];
-    const front = new THREE.Color(0x7e3025), back = new THREE.Color(0x1e0603);
+    const front = new THREE.Color(opening ? 0x59241d : 0x7e3025);
+    const back = new THREE.Color(opening ? 0x0e0605 : 0x1e0603);
     for (let row = 0; row <= rows; row++) {
       const depth = row <= roofRows ? row / roofRows
         : row <= roofRows + backRows ? 1 : 1 - (row - roofRows - backRows) / floorRows;
       const shade = front.clone().lerp(back, Math.pow(depth, 1.4));
       for (let side = 0; side <= sides; side++) {
         const at = row * (sides + 1) + side;
-        colors.set([shade.r, shade.g, shade.b], at * 3);
+        const edge = Math.abs(side / sides * 2 - 1);
+        const fold = Math.sin(row * 1.77 + 6 * edge * edge);
+        const light = opening ? (1 - .40 * edge ** 2) * (.94 + .06 * fold) : 1;
+        colors.set([shade.r * light, shade.g * light, shade.b * light], at * 3);
         uvs.set([side / sides, row / rows * 3], at * 2);
         if (row < rows && side < sides) {
           const next = at + sides + 1;

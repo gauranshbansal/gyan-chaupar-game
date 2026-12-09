@@ -7,12 +7,18 @@
   'use strict';
   const THREE = window.THREE;
   const serpentMouth = window.GyanSerpentMouth;
+  const documentRoot = document.documentElement;
+
+  function revealHomepage() {
+    documentRoot.classList.remove('opening-active');
+    document.getElementById('site-root')?.classList.add('revealed');
+    document.getElementById('serpent-transition')?.classList.add('is-done');
+    window.dispatchEvent(new CustomEvent('serpentTransitionComplete'));
+  }
+
   if (!THREE || !serpentMouth) {
     console.warn('Serpent transition assets are unavailable.');
-    const siteRootEl = document.getElementById('site-root');
-    const overlayEl = document.getElementById('serpent-transition');
-    if (siteRootEl) siteRootEl.classList.add('revealed');
-    if (overlayEl) overlayEl.classList.add('is-done');
+    revealHomepage();
     return;
   }
 
@@ -605,16 +611,11 @@
     // 4. SILKY-SMOOTH C2 TRANSITION CONTROLLER (ZERO ALLOCATIONS, ANALYTIC NORMALS)
     // =========================================================================
 
-    let overlayEl = null;
-    let vignetteEl = null;
-    let blackoutEl = null;
-    let siteRootEl = null;
-
     const BODY_RINGS = 64;
     const BODY_RADIAL = 14;
     const BODY_LENGTH = 10.6;
     const HEAD_SCALE = 0.56;
-    const EMBER_COUNT = 42;
+    const EMBER_COUNT = 12;
 
     // Helical wrap constants (clears rails at ±0.56 + body radius cleanly)
     const HELIX_R = 0.94;
@@ -740,45 +741,15 @@
       out.lerpVectors(_vHelix, _vStrike, wNeck * coilW);
     }
 
-    // Active runtime instance (fully disposed upon completion)
-    let activeCleanup = null;
-
     function startSerpentTransition() {
-      if (activeCleanup) activeCleanup();
+      const overlayEl = document.getElementById('serpent-transition');
+      const vignetteEl = document.getElementById('serpent-vignette');
+      const blackoutEl = document.getElementById('serpent-blackout');
+      const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
-      overlayEl = document.getElementById('serpent-transition');
-      vignetteEl = document.getElementById('serpent-vignette');
-      blackoutEl = document.getElementById('serpent-blackout');
-      siteRootEl = document.getElementById('site-root');
-
-      if (!overlayEl || !siteRootEl) {
-        if (siteRootEl) siteRootEl.classList.add('revealed');
-        return;
-      }
-
-      // Reset DOM state cleanly
-      siteRootEl.classList.remove('revealed');
-      overlayEl.classList.remove('is-done');
-      overlayEl.style.opacity = '1';
-      vignetteEl.style.opacity = '0';
-      blackoutEl.style.opacity = '0';
-
-      // One-click to skip overlay
-      overlayEl.onclick = skipSerpentTransition;
-
-      // Respect prefers-reduced-motion with an instant gentle reveal
-      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        siteRootEl.classList.add('revealed');
-        overlayEl.style.transition = 'opacity 0.42s ease';
-        requestAnimationFrame(() => {
-          overlayEl.style.opacity = '0';
-        });
-        const tid = setTimeout(() => {
-          overlayEl.classList.add('is-done');
-          overlayEl.style.transition = '';
-          window.dispatchEvent(new CustomEvent('serpentTransitionComplete'));
-        }, 440);
-        activeCleanup = () => clearTimeout(tid);
+      if (!overlayEl || !vignetteEl || !blackoutEl ||
+          !documentRoot.classList.contains('opening-active') || reducedMotion.matches) {
+        revealHomepage();
         return;
       }
 
@@ -793,29 +764,45 @@
       const scene = new THREE.Scene();
       scene.fog = new THREE.FogExp2(0x1a100b, 0.055);
 
-      const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.04, 55);
+      const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.04, 55);
+      const fitCamera = () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.fov = camera.aspect < .8 ? 56 : 46;
+        camera.updateProjectionMatrix();
+      };
+      fitCamera();
       camera.position.copy(_camBasePos);
       camera.lookAt(_camLookAt);
 
-      const renderer = new THREE.WebGLRenderer({
-        antialias: true,
-        powerPreference: 'high-performance',
-        alpha: true,
-        stencil: false
-      });
+      let renderer;
+      try {
+        renderer = new THREE.WebGLRenderer({
+          antialias: true,
+          powerPreference: 'high-performance',
+          alpha: true,
+          stencil: false
+        });
+      } catch {
+        revealHomepage();
+        return;
+      }
       renderer.setClearColor(0x000000, 0);
       renderer.shadowMap.enabled = false;
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
-      renderer.setSize(window.innerWidth, window.innerHeight);
+      const fitRenderer = () => {
+        const fullPixels = window.innerWidth * window.innerHeight;
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.35, Math.sqrt(1250000 / fullPixels)));
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      };
+      fitRenderer();
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = 1.0;
       renderer.domElement.style.opacity = '0';
       overlayEl.insertBefore(renderer.domElement, vignetteEl);
 
       // Match the warm Sarpa Dansha lighting with a restrained fill.
-      scene.add(new THREE.HemisphereLight(0xe1c8aa, 0x4e3227, 0.63));
+      scene.add(new THREE.HemisphereLight(0xe3ceb1, 0x633326, 0.64));
 
-      const keyLight = new THREE.DirectionalLight(0xffecd1, 2.15);
+      const keyLight = new THREE.DirectionalLight(0xffe6c7, 2.15);
       keyLight.position.set(-3.8, 4.8, 4.1);
       scene.add(keyLight);
 
@@ -823,12 +810,12 @@
       frontFill.position.set(3.0, 0.35, 4.4);
       scene.add(frontFill);
 
-      const rimLight = new THREE.DirectionalLight(0xeab984, 1.4);
+      const rimLight = new THREE.DirectionalLight(0xf5a779, 1.75);
       rimLight.position.set(2.1, 3.2, -4.4);
       scene.add(rimLight);
 
-      const ladderGlow = new THREE.PointLight(0xe5b86b, 0.0, 12);
-      ladderGlow.position.set(0, 0.4, LADDER_Z - 1.5);
+      const ladderGlow = new THREE.PointLight(0xffc46e, 0, 2.25, 1.4);
+      ladderGlow.position.set(.1, -2.5, LADDER_Z + .63);
       scene.add(ladderGlow);
 
       // 1. Single-draw-call merged Golden Ladder (9 beveled rungs)
@@ -848,7 +835,7 @@
           roughness: 0.34
         }))
       );
-      ladderMesh.position.set(0, -10.8, LADDER_Z);
+      ladderMesh.position.set(0, -.11, LADDER_Z);
       scene.add(ladderMesh);
 
       // 2. Pit viper with matte scales, wet tissue and ivory fangs.
@@ -874,8 +861,8 @@
       }));
 
       const membraneMat = trackMat(new THREE.MeshStandardMaterial({
-        color: 0x442920,
-        roughness: 0.48,
+        color: 0x29120f,
+        roughness: 0.62,
         side: THREE.DoubleSide
       }));
 
@@ -976,7 +963,7 @@
       trackTex(tongue.material.map);
       tongueGroup.add(tongue);
 
-      const throat = serpentMouth.createThroat(null, HINGE_Z, viperHalfWidthAt);
+      const throat = serpentMouth.createThroat(null, HINGE_Z, viperHalfWidthAt, { opening: true });
       throat.group.traverse(mesh => {
         if (mesh.isMesh) {
           trackGeo(mesh.geometry);
@@ -1075,10 +1062,10 @@
       const embers = new THREE.Points(
         emberGeo,
         trackMat(new THREE.PointsMaterial({
-          size: 0.075,
+          size: 0.029,
           map: emberTex,
           transparent: true,
-          opacity: 0.37,
+          opacity: 0.19,
           depthWrite: false,
           blending: THREE.AdditiveBlending
         }))
@@ -1087,39 +1074,41 @@
 
       // Resize handler
       const onResize = () => {
-        camera.aspect = window.innerWidth / window.innerHeight;
-        camera.updateProjectionMatrix();
-        renderer.setSize(window.innerWidth, window.innerHeight);
+        fitCamera();
+        fitRenderer();
       };
       window.addEventListener('resize', onResize);
 
       // Animation state
       let rafId = 0;
-      let animTime = 0;
+      let startedAt = 0;
       let lastTime = 0;
       let warmupFrames = 0;
       let headQuatInit = false;
       let disposed = false;
-      let siteRevealed = false;
-      let camShake = 0;
       let previousJawOpen = 0;
+      renderer.domElement.addEventListener('webglcontextlost', finishOpening, { once: true });
+
+      function finishOpening() {
+        if (disposed) return;
+        revealHomepage();
+        disposeAll();
+      }
 
       function disposeAll() {
         if (disposed) return;
         disposed = true;
         cancelAnimationFrame(rafId);
         window.removeEventListener('resize', onResize);
+        renderer.domElement.removeEventListener('webglcontextlost', finishOpening);
 
         for (let i = 0; i < geometries.length; i++) geometries[i].dispose();
         for (let i = 0; i < materials.length; i++) materials[i].dispose();
         for (let i = 0; i < textures.length; i++) textures[i].dispose();
 
         renderer.dispose();
-        if (renderer.domElement && renderer.domElement.parentNode) {
-          renderer.domElement.parentNode.removeChild(renderer.domElement);
-        }
+        renderer.domElement.remove();
       }
-      activeCleanup = disposeAll;
 
       /**
        * Updates continuous viper spine, damped head orientation, tail-to-head
@@ -1261,74 +1250,53 @@
         bodyNormAttr.needsUpdate = true;
       }
 
-      // Pre-populate geometry & compile all shaders while canvas is hidden (opacity: 0)
-      updateSerpentPose(0.45, 1 / 60);
+      // The snake is already in motion when the first frame appears.
+      updateSerpentPose(.98, 1 / 60);
       updateMembranes(0, 0, 0);
-      renderer.compile(scene, camera);
+      try {
+        renderer.compile(scene, camera);
+      } catch {
+        finishOpening();
+        return;
+      }
+      const cutAt = 1.73;
 
-      // Main 60-120fps Transition Render Loop (3.70s total)
       function animate(now) {
         if (disposed) return;
-
-        // 2 silent warm-up frames while canvas opacity is 0 so frame 1 never stutters
+        if (!documentRoot.classList.contains('opening-active') || reducedMotion.matches) {
+          finishOpening();
+          return;
+        }
         if (warmupFrames < 2) {
           warmupFrames++;
           renderer.render(scene, camera);
+          lastTime = now;
           if (warmupFrames === 2) {
-            headGroup.visible = false;
-            bodyMesh.visible = false;
-            headQuatInit = false;
-            ladderMesh.position.y = -10.8;
-            lastTime = now;
+            startedAt = now;
             renderer.domElement.style.opacity = '1';
           }
           rafId = requestAnimationFrame(animate);
           return;
         }
 
-        // Clamped delta accumulation prevents teleporting while tracking real wall-clock time
-        const dt = Math.min(Math.max((now - lastTime) * 0.001, 0), 1 / 15);
+        const dt = Math.min(Math.max((now - lastTime) * .001, 0), .08);
         lastTime = now;
-        animTime += dt;
-        const t = animTime;
-
-        // -------------------------------------------------------------------
-        // PHASE 5 — SEAMLESS GPU-COMPOSITED SITE REVEAL & CLEANUP (3.15s – 3.70s)
-        // -------------------------------------------------------------------
-        if (t >= 3.15) {
-          if (!siteRevealed) {
-            siteRevealed = true;
-            siteRootEl.classList.add('revealed');
-          }
-          const easeFade = 1.0 - smootherstep(3.15, 3.70, t);
-          overlayEl.style.opacity = String(easeFade);
-
-          if (t >= 3.70) {
-            overlayEl.style.opacity = '0';
-            overlayEl.classList.add('is-done');
-            disposeAll();
-            activeCleanup = null;
-            window.dispatchEvent(new CustomEvent('serpentTransitionComplete'));
-            return;
-          }
-          rafId = requestAnimationFrame(animate);
+        const animTime = (now - startedAt) * .001;
+        if (animTime >= cutAt) {
+          finishOpening();
           return;
         }
 
-        // -------------------------------------------------------------------
-        // PHASES 1–4 KINEMATICS (0.00s – 3.15s, ALL C2-CONTINUOUS)
-        // -------------------------------------------------------------------
+        // Reuse the production pose curve while shortening the approach and preserving the pullback.
+        const t = animTime < .95
+          ? .98 + animTime / .95 * 1.10
+          : animTime < 1.34
+            ? 2.08 + (animTime - .95) / .39 * .40
+            : 2.48 + (animTime - 1.34) / .39 * .395;
 
-        // 1. Ladder Ascension (0.00s – 0.85s): smooth glide with gentle deceleration
-        const ascU = Math.min(1, t / 0.85);
-        const ascEase = 0.35 * (1.0 - Math.pow(1.0 - ascU, 4)) + 0.65 * smootherstep(0.0, 0.85, t);
-        ladderMesh.position.y = -10.8 * (1.0 - ascEase);
-        ladderGlow.intensity = ascEase * 1.45;
-
-        // 2–4. Viper Emergence, Helical Coiling, S-Coil Lock-On & Strike
-        const snakeVisible = t >= 0.42;
-        headGroup.visible = snakeVisible;
-        bodyMesh.visible = snakeVisible;
+        const reflection = smootherstep(0, 1.20, animTime);
+        ladderGlow.position.y = -2.60 + 4.70 * reflection;
+        ladderGlow.intensity = 2.8 * (1 - smootherstep(1.30, 1.56, animTime));
 
         // Continuous jaw gape (up to 74°), hinged fangs, tongue flick, vignette & blackout
         const gapeOpen = smootherstep(2.30, 2.82, t);
@@ -1340,63 +1308,42 @@
         const fangExtend = Math.max(0, fangOpen * (1.0 - fangRetract * 0.85));
 
         const tonguePulse = smootherstep(1.78, 1.98, t) * (1.0 - smootherstep(2.02, 2.22, t));
-        const vignettePulse = smootherstep(2.68, 2.94, t) * (1.0 - smootherstep(3.00, 3.15, t));
-        const blackout = smootherstep(2.82, 3.14, t);
+        vignetteEl.style.opacity = String(.24 * smootherstep(1.25, 1.65, animTime));
+        blackoutEl.style.opacity = String(smootherstep(1.69, 1.73, animTime) * .86);
+        updateSerpentPose(t, dt);
 
-        vignetteEl.style.opacity = String(vignettePulse * 0.92);
-        blackoutEl.style.opacity = String(blackout);
+        // Articulated Jaws (~74° total gape = 1.29 rad), Hinged Fangs, Membranes & Tongue
+        const upperRotX = -jawOpen * 0.506;
+        const lowerRotX = jawOpen * 0.785;
+        upperJawGroup.rotation.x = upperRotX;
+        lowerJawGroup.rotation.x = lowerRotX;
 
-        if (t >= 2.85 && t <= 2.98) {
-          camShake = Math.max(camShake, 0.19);
+        const fangAng = -1.35 + 1.51 * fangExtend;
+        fangL.rotation.x = fangAng;
+        fangR.rotation.x = fangAng;
+        const showFangs = jawOpen > 0.025;
+        fangL.visible = showFangs;
+        fangR.visible = showFangs;
+
+        if (jawOpen !== previousJawOpen) {
+          throat.update(upperRotX, lowerRotX);
+          updateMembranes(upperRotX, lowerRotX, jawOpen);
+          previousJawOpen = jawOpen;
         }
 
-        if (snakeVisible) {
-          updateSerpentPose(t, dt);
-
-          // Articulated Jaws (~74° total gape = 1.29 rad), Hinged Fangs, Membranes & Tongue
-          const upperRotX = -jawOpen * 0.506;
-          const lowerRotX = jawOpen * 0.785;
-          upperJawGroup.rotation.x = upperRotX;
-          lowerJawGroup.rotation.x = lowerRotX;
-
-          const fangAng = -1.35 + 1.51 * fangExtend;
-          fangL.rotation.x = fangAng;
-          fangR.rotation.x = fangAng;
-          const showFangs = jawOpen > 0.025;
-          fangL.visible = showFangs;
-          fangR.visible = showFangs;
-
-          if (jawOpen !== previousJawOpen) {
-            throat.update(upperRotX, lowerRotX);
-            updateMembranes(upperRotX, lowerRotX, jawOpen);
-            previousJawOpen = jawOpen;
-          }
-
-          if (tonguePulse > 0.02 && jawOpen < 0.05) {
-            tongueGroup.visible = true;
-            tongueGroup.position.z = -0.18 + tonguePulse * 0.76;
-            tongueGroup.rotation.x = Math.sin(t * 48) * 0.20 * tonguePulse;
-          } else {
-            tongueGroup.visible = false;
-          }
+        if (tonguePulse > 0.02 && jawOpen < 0.05) {
+          tongueGroup.visible = true;
+          tongueGroup.position.z = -0.18 + tonguePulse * 0.76;
+          tongueGroup.rotation.x = Math.sin(t * 48) * 0.20 * tonguePulse;
+        } else {
+          tongueGroup.visible = false;
         }
 
-        // Update rising golden embers
         for (let i = 0; i < EMBER_COUNT; i++) {
-          let y = emberPos[i * 3 + 1] + emberVel[i] * dt;
-          if (y > 4.2) y = -3.8;
-          emberPos[i * 3 + 1] = y;
+          const y = emberPos[i * 3 + 1] + emberVel[i] * dt * .32;
+          emberPos[i * 3 + 1] = y > 4.2 ? -3.8 : y;
         }
         emberPosAttr.needsUpdate = true;
-
-        // Damped camera micro-shake on bite impact
-        camera.position.copy(_camBasePos);
-        if (camShake > 0.001) {
-          camera.position.x += Math.sin(t * 95) * camShake * 0.65;
-          camera.position.y += Math.cos(t * 112) * camShake * 0.65;
-          camShake *= Math.exp(-16.0 * dt);
-        }
-        camera.lookAt(_camLookAt);
 
         renderer.render(scene, camera);
         rafId = requestAnimationFrame(animate);
@@ -1405,53 +1352,10 @@
       rafId = requestAnimationFrame(animate);
     }
 
-    function skipSerpentTransition() {
-      if (!siteRootEl) siteRootEl = document.getElementById('site-root');
-      if (!overlayEl) overlayEl = document.getElementById('serpent-transition');
-      if (siteRootEl) siteRootEl.classList.add('revealed');
-      if (overlayEl) {
-        overlayEl.style.transition = 'opacity 0.35s ease';
-        overlayEl.style.opacity = '0';
-        setTimeout(() => {
-          overlayEl.classList.add('is-done');
-          overlayEl.style.transition = '';
-          if (typeof activeCleanup === 'function') {
-            activeCleanup();
-            activeCleanup = null;
-          }
-          window.dispatchEvent(new CustomEvent('serpentTransitionComplete'));
-        }, 360);
-      }
-    }
-
-    // Interactive shortcuts: 'R' to replay, 'Escape' / 'Space' / Click to skip
-    window.addEventListener('keydown', (e) => {
-      if ((e.key === 'Escape' || e.key === ' ' || e.code === 'Space') && overlayEl && !overlayEl.classList.contains('is-done')) {
-        skipSerpentTransition();
-      }
-      if ((e.key === 'r' || e.key === 'R') && !e.ctrlKey && !e.metaKey && !e.altKey) {
-        startSerpentTransition();
-      }
-    });
-
-    // Fallback safety timeout (ensure site reveals even on low-end/slow devices)
-    setTimeout(() => {
-      const root = document.getElementById('site-root');
-      const trans = document.getElementById('serpent-transition');
-      if (root && !root.classList.contains('revealed')) {
-        root.classList.add('revealed');
-        if (trans) trans.classList.add('is-done');
-      }
-    }, 4500);
-
-  // Export globally
-  window.startSerpentTransition = startSerpentTransition;
-  window.skipSerpentTransition = skipSerpentTransition;
-
   // Initialize transition on load
   if (document.readyState === 'complete' || document.readyState === 'interactive') {
     startSerpentTransition();
   } else {
-    window.addEventListener('DOMContentLoaded', startSerpentTransition);
+    window.addEventListener('DOMContentLoaded', startSerpentTransition, { once: true });
   }
 })();
