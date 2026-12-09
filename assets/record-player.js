@@ -16,12 +16,12 @@
   const storageKey = 'gyan-chaupar:record-player';
 
   const records = [
-    { id: 'moon-on-the-board', title: 'Moon on the Board', collection: 'midnight', seconds: 69 },
-    { id: 'indigo-rungs', title: 'Indigo Rungs', collection: 'midnight', seconds: 64 },
-    { id: 'courtyard-steps', title: 'Courtyard Steps', collection: 'lamplight', seconds: 58 },
-    { id: 'the-brass-lamp', title: 'The Brass Lamp', collection: 'lamplight', seconds: 63 },
-    { id: 'lacquer-and-smoke', title: 'Lacquer & Smoke', collection: 'ember', seconds: 71 },
-    { id: 'serpents-wake', title: 'Serpent’s Wake', collection: 'ember', seconds: 66 }
+    { id: 'moon-on-the-board', title: 'Moon on the Board', collection: 'midnight', seconds: 37 },
+    { id: 'indigo-rungs', title: 'Indigo Rungs', collection: 'midnight', seconds: 33 },
+    { id: 'courtyard-steps', title: 'Courtyard Steps', collection: 'lamplight', seconds: 34 },
+    { id: 'the-brass-lamp', title: 'The Brass Lamp', collection: 'lamplight', seconds: 38 },
+    { id: 'lacquer-and-smoke', title: 'Lacquer & Smoke', collection: 'ember', seconds: 36 },
+    { id: 'serpents-wake', title: 'Serpent’s Wake', collection: 'ember', seconds: 32 }
   ];
   const collectionByTheme = {
     'midnight-indigo': 'midnight',
@@ -87,7 +87,7 @@
     if (record !== selected || !audio.getAttribute('src') || audio.error) {
       player.dataset.playing = 'false';
       selected = record;
-      audio.src = new URL(`${selected.id}.mp3?v=2`, recordsPath).href;
+      audio.src = new URL(`${selected.id}.mp3?v=3`, recordsPath).href;
       saveSettings();
     }
     announce(`Loading ${selected.title}`);

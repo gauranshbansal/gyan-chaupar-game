@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="lamp-lit-sandstone">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -12,99 +12,35 @@
 
   <script>
     (() => {
-      const themes = ['midnight-indigo', 'lamp-lit-sandstone', 'oxblood-lacquer'];
-      const firstDay = Date.UTC(2026, 11, 9);
-      const millisecondsPerDay = 86_400_000;
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
       const root = document.documentElement;
-      let midnightTimer;
+      root.classList.add('opening-active');
 
-      function applyDailyTheme() {
-        const today = new Date();
-        const year = today.getFullYear();
-        const month = today.getMonth();
-        const day = today.getDate();
-        // Count local calendar dates independently of daylight-saving changes.
-        const days = (Date.UTC(year, month, day) - firstDay) / millisecondsPerDay;
-        const themeIndex = ((days % themes.length) + themes.length) % themes.length;
-        root.dataset.theme = themes[themeIndex];
-        clearTimeout(midnightTimer);
-        midnightTimer = setTimeout(applyDailyTheme, new Date(year, month, day + 1) - today);
-      }
-
-      applyDailyTheme();
-      document.addEventListener('visibilitychange', () => {
-        if (!document.hidden) applyDailyTheme();
-      });
-    })();
-
-    const mountSerpentOpening = (() => {
-      const root = document.documentElement;
-      let revealTimeout;
-      let video;
-      let finished = false;
-
-      function showHomepage() {
+      function revealOnFailure() {
         root.classList.remove('opening-active');
         document.getElementById('serpent-transition')?.classList.add('is-done');
         document.getElementById('site-root')?.classList.add('revealed');
-      }
-
-      function finish() {
-        if (finished) return;
-        finished = true;
-        clearTimeout(revealTimeout);
-        showHomepage();
-        if (video) {
-          video.pause();
-          video.removeAttribute('src');
-          video.load();
-        }
         window.dispatchEvent(new Event('serpentTransitionComplete'));
       }
 
-      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        root.classList.add('opening-active');
-        revealTimeout = setTimeout(finish, 1900);
-        const orientation = matchMedia('(max-aspect-ratio: 4/5)').matches ? 'portrait' : 'landscape';
-        const file = `assets/opening/serpent-${orientation}`;
-        video = document.createElement('video');
-        video.id = 'serpentOpeningVideo';
-        video.muted = true;
-        video.playsInline = true;
-        video.disablePictureInPicture = true;
-        video.tabIndex = -1;
-        video.preload = 'auto';
-        video.poster = `${file}.webp`;
-        video.addEventListener('playing', () => {
-          clearTimeout(revealTimeout);
-          revealTimeout = setTimeout(finish, Math.ceil(video.duration * 1000) + 270);
-        }, { once: true });
-        video.addEventListener('ended', finish, { once: true });
-        video.addEventListener('error', finish, { once: true });
-        video.src = `${file}.mp4`;
-      }
-
-      return () => {
-        if (finished) {
-          showHomepage();
-        } else if (!video) {
-          finish();
-        } else {
-          document.getElementById('serpent-transition').append(video);
-          video.play().catch(finish);
-        }
-      };
+      // Keep a separate fallback for startup and for stalled playback.
+      let watchdog = setTimeout(revealOnFailure, 9000);
+      window.addEventListener('serpentTransitionReady', () => {
+        clearTimeout(watchdog);
+        watchdog = setTimeout(revealOnFailure, 3200);
+      }, { once: true });
+      window.addEventListener('serpentTransitionComplete', () => clearTimeout(watchdog), { once: true });
     })();
   </script>
-  <link rel="preload" as="image" href="assets/opening/serpent-landscape.webp" media="(prefers-reduced-motion: no-preference) and (aspect-ratio > 4/5)">
-  <link rel="preload" as="image" href="assets/opening/serpent-portrait.webp" media="(prefers-reduced-motion: no-preference) and (max-aspect-ratio: 4/5)">
+  <link rel="preload" as="image" href="assets/historic_archival_board.jpg" fetchpriority="high" media="(prefers-reduced-motion: no-preference)">
 
   <!-- Google Fonts: Classical Inscribed Display & Technical Monospace -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Yatra+One&family=Playfair+Display:ital,wght@0,500;1,400&display=swap" rel="stylesheet">
-  <script defer src="assets/three.min.js" fetchpriority="low"></script>
+  <script defer src="assets/three.min.js"></script>
   <script defer src="assets/serpent-mouth.js?v=2"></script>
+  <script defer src="assets/serpent-transition.js?v=1.8.4"></script>
   <link rel="stylesheet" href="assets/monkey-ladder.css?v=3">
 
   <style>
@@ -135,18 +71,6 @@
       --font-serif: 'Playfair Display', Georgia, serif;
 
       --max-w: 1200px;
-    }
-
-    :root[data-theme="midnight-indigo"] {
-      --theme-ground: #0b0c19;
-      --theme-background: url("assets/themes/midnight-indigo.webp");
-      --theme-shade: #08091b38;
-    }
-
-    :root[data-theme="oxblood-lacquer"] {
-      --theme-ground: #190a0b;
-      --theme-background: url("assets/themes/oxblood-lacquer.webp");
-      --theme-shade: #16060955;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -225,14 +149,75 @@
       display: block;
     }
 
-    #serpent-transition video {
+    .opening-archive {
+      position: absolute;
+      inset: 0;
+      opacity: .42;
+      filter: saturate(.62) contrast(1.08);
+      mask-image: radial-gradient(ellipse at 50% 47%, #000 10%, #000c 49%, transparent 82%);
+    }
+
+    .opening-archive img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: 50% 62%;
+    }
+
+    .opening-archive::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, #11090570, #20110b14 42%, #0a0707ad);
+    }
+
+    .opening-shade {
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(92deg, #0b0807e8 0%, transparent 33%, transparent 67%, #0b0807df 100%),
+        radial-gradient(ellipse at 50% 46%, #23150f64 12%, #130b095e 53%, #090605d7 100%);
+    }
+
+    .opening-border {
+      position: absolute;
+      inset: clamp(12px, 3vw, 38px);
+      border: 1px solid #d3a26838;
+      outline: 1px solid #d3a26818;
+      outline-offset: 4px;
+      mask-image: radial-gradient(ellipse at 50% 50%, transparent 25%, #000 78%);
+    }
+
+    #serpent-transition canvas {
       position: absolute;
       inset: 0;
       display: block;
       width: 100%;
       height: 100%;
-      object-fit: cover;
-      pointer-events: none;
+      opacity: 0;
+    }
+
+    #serpent-vignette, #serpent-blackout {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+    }
+
+    #serpent-vignette {
+      background: radial-gradient(ellipse at 50% 48%, transparent 28%, #1009076e 67%, #090605ec 100%);
+    }
+
+    #serpent-blackout { background: #0c0807; }
+
+    @media (max-width: 680px) {
+      .opening-archive {
+        mask-image: radial-gradient(ellipse at 50% 50%, #000 11%, #000d 48%, transparent 91%);
+      }
+      .opening-archive img { object-position: 50% 66%; }
+      .opening-shade {
+        background: radial-gradient(ellipse at 50% 44%, #21140f42 12%, #130b096e 63%, #090605d7 100%);
+      }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -1691,12 +1676,18 @@
   <canvas id="ambientCanvas" class="ambient-canvas" aria-hidden="true"></canvas>
   <div class="noise-overlay" aria-hidden="true"></div>
 
-  <!-- The landscape and portrait clips are renders of assets/serpent-transition.js. -->
-  <div id="serpent-transition" aria-hidden="true"></div>
+  <div id="serpent-transition" aria-hidden="true">
+    <div class="opening-archive">
+      <img id="serpent-opening-art" data-src="assets/historic_archival_board.jpg" alt="" fetchpriority="high">
+    </div>
+    <div class="opening-shade"></div>
+    <div class="opening-border"></div>
+    <div id="serpent-vignette"></div>
+    <div id="serpent-blackout"></div>
+  </div>
 
   <!-- Primary Website Container (Smoothly revealed upon serpent strike) -->
   <div id="site-root">
-    <script>mountSerpentOpening();</script>
 
     <!-- Scroll Progress Bar -->
     <div id="scrollProgressBar" class="scroll-progress-bar" aria-hidden="true"></div>
@@ -1816,16 +1807,13 @@
           <div class="filmstrip-slide" data-index="5" data-caption="Sanctum Title Portal Chamber">
             <img data-src="assets/stills/01_welcome_screen.png" alt="Welcome Sanctum Portal" decoding="async">
           </div>
-          <div class="filmstrip-slide" data-index="6" data-caption="The 10-Panel Karmic Tapestry Chronicles">
-            <img data-src="assets/campaign.png" alt="10-Panel Karmic Tapestry" decoding="async">
-          </div>
         </div>
 
         <!-- Filmstrip Controls -->
         <div class="filmstrip-meta">
           <div id="filmstripCaption">Architectural Graphite Elevation · Sacred Yaksha Token Figurine</div>
           <div style="display:flex; align-items:center; gap: 16px;">
-            <span class="filmstrip-counter" id="filmstripCounter">01 / 07</span>
+            <span class="filmstrip-counter" id="filmstripCounter">01 / 06</span>
             <div class="filmstrip-nav-arrows">
               <button class="filmstrip-arrow-btn" id="prevSlideBtn" aria-label="Previous Slide">‹</button>
               <button class="filmstrip-arrow-btn" id="nextSlideBtn" aria-label="Next Slide">›</button>
@@ -1858,10 +1846,6 @@
           <div class="thumb-item" data-index="5">
             <img src="assets/stills/thumbs/welcome.webp" alt="Welcome Sanctum Portal" loading="lazy">
             <span class="thumb-item-num">06</span>
-          </div>
-          <div class="thumb-item" data-index="6">
-            <img src="assets/stills/thumbs/tapestry.webp" alt="10-Panel Karmic Tapestry" loading="lazy">
-            <span class="thumb-item-num">07</span>
           </div>
         </div>
       </div>
@@ -2099,7 +2083,7 @@
       </div>
       <ul class="record-tracks" aria-label="Tracks"></ul>
       <label class="record-volume">Volume <input type="range" min="0" max="100" value="62"></label>
-      <a class="record-credits" href="assets/records/piano-credits.txt" target="_blank" rel="noopener">Piano credits</a>
+      <a class="record-credits" href="assets/records/music-credits.txt" target="_blank" rel="noopener">Music credits</a>
       <p class="record-status" role="status"></p>
     </section>
     <audio preload="none" loop></audio>
@@ -3942,6 +3926,6 @@
   <script defer src="assets/OrbitControls.js"></script>
   <script defer src="assets/guardian-models.js"></script>
   <script defer src="assets/guardians.js?v=2"></script>
-  <script defer src="assets/record-player.js?v=2"></script>
+  <script defer src="assets/record-player.js?v=3"></script>
 </body>
 </html>

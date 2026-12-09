@@ -1,0 +1,9 @@
+Gyan Chaupar Arcade
+
+Six original compositions for the Gyan Chaupar record player.
+The marimba, vibraphone, frame drum, and woodblock recordings come from the
+Versilian Community Sample Library, released under CC0 1.0 Universal.
+The recordings were arranged with synthesized bass, leads, and drums.
+
+Source: https://github.com/sgossner/VCSL
+License: https://creativecommons.org/publicdomain/zero/1.0/

@@ -10,9 +10,11 @@
   const documentRoot = document.documentElement;
 
   function revealHomepage() {
+    const overlay = document.getElementById('serpent-transition');
+    if (overlay?.classList.contains('is-done')) return;
     documentRoot.classList.remove('opening-active');
     document.getElementById('site-root')?.classList.add('revealed');
-    document.getElementById('serpent-transition')?.classList.add('is-done');
+    overlay?.classList.add('is-done');
     window.dispatchEvent(new CustomEvent('serpentTransitionComplete'));
   }
 
@@ -743,11 +745,12 @@
 
     function startSerpentTransition() {
       const overlayEl = document.getElementById('serpent-transition');
+      const artwork = document.getElementById('serpent-opening-art');
       const vignetteEl = document.getElementById('serpent-vignette');
       const blackoutEl = document.getElementById('serpent-blackout');
       const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
-      if (!overlayEl || !vignetteEl || !blackoutEl ||
+      if (!overlayEl || !artwork?.dataset.src || !vignetteEl || !blackoutEl ||
           !documentRoot.classList.contains('opening-active') || reducedMotion.matches) {
         revealHomepage();
         return;
@@ -786,6 +789,8 @@
         revealHomepage();
         return;
       }
+      artwork.src = artwork.dataset.src;
+      const backdropReady = artwork.decode().then(() => true, () => false);
       renderer.setClearColor(0x000000, 0);
       renderer.shadowMap.enabled = false;
       const fitRenderer = () => {
@@ -1088,6 +1093,7 @@
       let disposed = false;
       let previousJawOpen = 0;
       renderer.domElement.addEventListener('webglcontextlost', finishOpening, { once: true });
+      window.addEventListener('serpentTransitionComplete', disposeAll, { once: true });
 
       function finishOpening() {
         if (disposed) return;
@@ -1100,6 +1106,7 @@
         disposed = true;
         cancelAnimationFrame(rafId);
         window.removeEventListener('resize', onResize);
+        window.removeEventListener('serpentTransitionComplete', disposeAll);
         renderer.domElement.removeEventListener('webglcontextlost', finishOpening);
 
         for (let i = 0; i < geometries.length; i++) geometries[i].dispose();
@@ -1274,6 +1281,7 @@
           if (warmupFrames === 2) {
             startedAt = now;
             renderer.domElement.style.opacity = '1';
+            window.dispatchEvent(new Event('serpentTransitionReady'));
           }
           rafId = requestAnimationFrame(animate);
           return;
@@ -1349,7 +1357,15 @@
         rafId = requestAnimationFrame(animate);
       }
 
-      rafId = requestAnimationFrame(animate);
+      // Leave the animation clock stopped until the actual background can paint.
+      backdropReady.then(ready => {
+        if (disposed) return;
+        if (!ready || reducedMotion.matches) {
+          finishOpening();
+          return;
+        }
+        rafId = requestAnimationFrame(animate);
+      });
     }
 
   // Initialize transition on load
