@@ -1,5 +1,5 @@
 /* Compact tools leave the sculpture as the focus. */
-.token-tools { display: flex; gap: 8px; pointer-events: auto; }
+.token-tools { display: flex; gap: 8px; }
 .token-icon-btn {
   display: grid; place-items: center; width: 38px; height: 38px; padding: 9px;
   border: 1px solid #d4af3738; border-radius: 3px;
@@ -12,7 +12,6 @@
 .token-icon-btn.active { color: #e2bd75; border-color: #b58d47; background: #302313cc; }
 .token-icon-btn:focus-visible { outline: 2px solid #fae8b8; outline-offset: 4px; }
 .token-icon-btn:disabled { opacity: .35; cursor: default; }
-#tokenViewport .token-hud-header { align-items: flex-start; }
 #tokenViewport { background: radial-gradient(ellipse at 50% 42%, #21180f 0%, #0b0907 65%); }
 
 /* The backdrop is inset; the transparent model canvas can break its frame. */

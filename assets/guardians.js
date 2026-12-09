@@ -16,14 +16,8 @@
   let explosion = 0, initialized = false, failed = false;
   const names = ['Kubera', 'Śaṅkha', 'Padma', 'Guhyaka'];
   const slugs = ['kubera', 'sankha', 'padma', 'guhyaka'];
-  const titles = ['SOVEREIGN GOLD', 'SACRED TEAL', 'SOLAR CRIMSON', 'ASTRAL SILVER'];
-  const colors = ['#f59e0b', '#14b8a6', '#ef4444', '#e2e8f0'];
 
   function updateLabels() {
-    document.getElementById('tokenTagText').textContent = `${names[selected].toUpperCase()} · ${titles[selected]}`;
-    const dot = document.getElementById('tokenDot');
-    dot.style.background = colors[selected];
-    dot.style.boxShadow = `0 0 10px ${colors[selected]}`;
     canvas.setAttribute('aria-label', `Interactive 3D ${names[selected]} guardian figurine`);
     fallback.src = `assets/token_stills/token_${slugs[selected]}_front_color_2048px.png`;
     fallback.alt = `${names[selected]} guardian figurine`;
