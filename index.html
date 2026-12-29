@@ -1723,7 +1723,7 @@
       <div class="hero-art-col">
         <div class="hero-art-wrapper" id="heroArtWrapper">
           <video id="heroGameplay" width="618" height="1338" muted loop playsinline
-            poster="assets/gameplay.jpg" src="assets/gameplay.mp4"
+            poster="assets/gameplay.jpg" preload="none" data-src="assets/gameplay.mp4?v=2"
             aria-label="Gyan Chaupar gameplay, from the first roll to a snake slide and ladder climb"
             tabindex="0" role="button" title="Play or pause gameplay"></video>
         </div>
@@ -2136,9 +2136,28 @@
     const heroArtWrapper = document.getElementById('heroArtWrapper');
     const heroGameplay = document.getElementById('heroGameplay');
     const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    let cardVisible = false;
+    let wantsPlayback = !reduceMotion.matches;
+    function syncGameplay() {
+      if (!wantsPlayback || !cardVisible || document.hidden ||
+          document.documentElement.classList.contains('opening-active')) {
+        heroGameplay.pause();
+        return;
+      }
+      if (!heroGameplay.src) heroGameplay.src = heroGameplay.dataset.src;
+      heroGameplay.play().catch(error => {
+        if (error.name !== 'AbortError') wantsPlayback = false;
+      });
+    }
+    new IntersectionObserver(([entry]) => {
+      cardVisible = entry.isIntersecting;
+      syncGameplay();
+    }).observe(heroArtWrapper);
+    window.addEventListener('serpentTransitionComplete', syncGameplay);
+    document.addEventListener('visibilitychange', syncGameplay);
     const toggleGameplay = () => {
-      if (heroGameplay.paused) heroGameplay.play().catch(() => { heroGameplay.controls = true; });
-      else heroGameplay.pause();
+      wantsPlayback = heroGameplay.paused;
+      syncGameplay();
     };
     heroGameplay.style.cursor = 'pointer';
     heroGameplay.addEventListener('click', toggleGameplay);
@@ -2148,16 +2167,16 @@
         toggleGameplay();
       }
     });
-    if (!reduceMotion.matches) toggleGameplay();
     reduceMotion.addEventListener('change', event => {
       if (event.matches) {
-        heroGameplay.pause();
+        wantsPlayback = false;
+        syncGameplay();
         heroArtWrapper.style.transform = '';
       }
     });
     if (heroArtWrapper && window.matchMedia('(pointer: fine)').matches) {
       window.addEventListener('mousemove', (e) => {
-        if (reduceMotion.matches) return;
+        if (!cardVisible || reduceMotion.matches) return;
         const rect = heroArtWrapper.getBoundingClientRect();
         const x = e.clientX - (rect.left + rect.width / 2);
         const y = e.clientY - (rect.top + rect.height / 2);
