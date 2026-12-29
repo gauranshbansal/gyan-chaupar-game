@@ -486,6 +486,8 @@
 
     /* Subtle Parallax on Hero Artwork */
     .hero-art-wrapper {
+      width: min(100%, 336px, max(260px, 36svh));
+      margin-inline: auto;
       position: relative;
       border: 1px solid var(--line);
       padding: 10px;
@@ -496,7 +498,7 @@
       will-change: transform;
     }
 
-    .hero-art-wrapper img {
+    .hero-art-wrapper video {
       width: 100%;
       height: auto;
       display: block;
@@ -1767,7 +1769,10 @@
       <!-- Hero Visual with Subtle Parallax & 3D Tilt -->
       <div class="hero-art-col">
         <div class="hero-art-wrapper" id="heroArtWrapper">
-          <img src="assets/hero.png" alt="Gyan Chaupar Cover Art" id="heroArtImg">
+          <video id="heroGameplay" width="618" height="1338" muted loop playsinline
+            poster="assets/gameplay.jpg" src="assets/gameplay.mp4"
+            aria-label="Gyan Chaupar gameplay, from the first roll to a snake slide and ladder climb"
+            tabindex="0" role="button" title="Play or pause gameplay"></video>
         </div>
       </div>
     </section>
@@ -2185,13 +2190,35 @@
     // 6. SUBTLE HERO ARTWORK PARALLAX & 3D TILT
     // -------------------------------------------------------------------------
     const heroArtWrapper = document.getElementById('heroArtWrapper');
+    const heroGameplay = document.getElementById('heroGameplay');
+    const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    const toggleGameplay = () => {
+      if (heroGameplay.paused) heroGameplay.play().catch(() => { heroGameplay.controls = true; });
+      else heroGameplay.pause();
+    };
+    heroGameplay.style.cursor = 'pointer';
+    heroGameplay.addEventListener('click', toggleGameplay);
+    heroGameplay.addEventListener('keydown', event => {
+      if (event.key === ' ' || event.key === 'Enter') {
+        event.preventDefault();
+        toggleGameplay();
+      }
+    });
+    if (!reduceMotion.matches) toggleGameplay();
+    reduceMotion.addEventListener('change', event => {
+      if (event.matches) {
+        heroGameplay.pause();
+        heroArtWrapper.style.transform = '';
+      }
+    });
     if (heroArtWrapper && window.matchMedia('(pointer: fine)').matches) {
       window.addEventListener('mousemove', (e) => {
+        if (reduceMotion.matches) return;
         const rect = heroArtWrapper.getBoundingClientRect();
         const x = e.clientX - (rect.left + rect.width / 2);
         const y = e.clientY - (rect.top + rect.height / 2);
-        const tiltX = (y / (rect.height / 2)) * -3.5;
-        const tiltY = (x / (rect.width / 2)) * 3.5;
+        const tiltX = Math.max(-8, Math.min(8, (y / (rect.height / 2)) * -3.5));
+        const tiltY = Math.max(-8, Math.min(8, (x / (rect.width / 2)) * 3.5));
         heroArtWrapper.style.transform = `perspective(1000px) rotateX(${tiltX.toFixed(2)}deg) rotateY(${tiltY.toFixed(2)}deg) scale(1.01)`;
       });
       heroArtWrapper.addEventListener('mouseleave', () => {
