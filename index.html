@@ -305,42 +305,6 @@
       text-decoration: underline;
     }
 
-    /* Minimalist Floating Pill Navigation */
-    .floating-nav {
-      position: fixed;
-      top: 24px;
-      left: 50%;
-      width: max-content;
-      transform: translateX(-50%);
-      z-index: 999;
-      display: flex;
-      gap: 6px;
-      padding: 5px;
-      background: rgba(14, 10, 7, 0.88);
-      border: 1px solid var(--line-bright);
-      border-radius: 30px;
-      backdrop-filter: blur(14px);
-      box-shadow: 0 8px 30px rgba(0,0,0,0.6);
-      transition: opacity 0.3s ease, transform 0.3s ease;
-    }
-
-    .floating-nav a {
-      padding: 6px 14px;
-      border-radius: 20px;
-      font-size: 10px;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      color: var(--dim);
-      text-decoration: none;
-      transition: all 0.2s ease;
-    }
-
-    .floating-nav a:hover,
-    .floating-nav a.active {
-      color: var(--gold-bright);
-      background: rgba(212, 175, 55, 0.18);
-    }
-
     /* ==========================================================================
        HERO POSTER & ENGRAVED TYPOGRAPHY
        ========================================================================== */
@@ -1659,7 +1623,6 @@
     /* Responsive */
     @media (max-width: 900px) {
       .hero { grid-template-columns: 1fr; gap: 36px; }
-      .floating-nav { display: none; }
       .install-steps-grid { grid-template-columns: 1fr; }
       .yakshas-row { grid-template-columns: repeat(2, 1fr); }
       .site-footer { grid-template-columns: 1fr; }
@@ -1693,16 +1656,6 @@
 
     <!-- Scroll Progress Bar -->
     <div id="scrollProgressBar" class="scroll-progress-bar" aria-hidden="true"></div>
-
-    <!-- Floating Section Pill Navigation -->
-    <nav class="floating-nav" id="floatingNav" aria-label="Quick Page Navigation">
-    <a href="#hero" class="active">Overview</a>
-    <a href="#visuals">Visuals</a>
-    <a href="#comparison">Compare</a>
-    <a href="#serpent">Serpent</a>
-    <a href="#guardians">Guardians</a>
-    <a href="#install">Install</a>
-  </nav>
 
   <div class="wrap">
     <!-- Masthead -->
@@ -2165,22 +2118,13 @@
     if (heroDownloadBlock) heroObserver.observe(heroDownloadBlock);
 
     // -------------------------------------------------------------------------
-    // 5. REVEAL-ON-SCROLL & FLOATING NAV ACTIVE STATE
+    // 5. REVEAL-ON-SCROLL
     // -------------------------------------------------------------------------
     const sections = document.querySelectorAll('.fade-in-section, section.hero');
-    const navLinks = document.querySelectorAll('.floating-nav a');
     const sectionObserver = new IntersectionObserver((entries) => {
       entries.forEach(entry => {
         if (entry.isIntersecting) {
           entry.target.classList.add('is-revealed');
-          const id = entry.target.getAttribute('id');
-          navLinks.forEach(link => {
-            if (link.getAttribute('href') === '#' + id) {
-              link.classList.add('active');
-            } else {
-              link.classList.remove('active');
-            }
-          });
         }
       });
     }, { threshold: 0.2 });
